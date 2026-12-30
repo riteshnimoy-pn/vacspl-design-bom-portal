@@ -3,1680 +3,325 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VAC Daily Project Planning, Production &amp; BOM Portal</title>
-
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- ExcelJS & FileSaver CDN for Multi-Sheet Coloured .xlsx Export -->
-  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>VACSPL Design &amp; BOM Portal</title>
   <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
     }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
-
-    @media print {
-      @page { size: A4 landscape; margin: 8mm; }
-      body {
-        background: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-      }
-      .no-print { display: none !important; }
-      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
-      table { font-size: 9.5px !important; }
-      th, td { padding: 5px 6px !important; }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
     }
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    header .meta {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    main {
+      max-width: 1120px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      cursor: pointer;
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: var(--accent);
+      color: #06202b;
+    }
+    button.secondary {
+      background: #334155;
+      color: var(--text);
+    }
+    button.success {
+      background: var(--accent-2);
+      color: #052e16;
+    }
+    button.danger {
+      background: var(--danger);
+      color: #fff;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      background: rgba(15, 23, 42, 0.45);
+    }
+    .table-wrap { overflow-x: auto; }
+    .totals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      justify-content: flex-end;
+      margin-top: 12px;
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+    .totals strong { color: var(--text); }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-
-  <!-- Toast Notification Container -->
-  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
-
-  <!-- Custom Confirmation Modal -->
-  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
-      <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"></path>
-          </svg>
-        </div>
-        <h3 id="confirmTitle" class="text-lg font-bold text-slate-900">Confirm Action</h3>
-      </div>
-      <p id="confirmMessage" class="text-sm text-slate-600 mb-6">Are you sure you want to proceed?</p>
-      <div class="flex justify-end gap-2.5">
-        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Cancel</button>
-        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 shadow-sm transition cursor-pointer">Confirm</button>
-      </div>
+<body>
+  <header>
+    <div>
+      <h1>Value Added Coating Solution Pvt Ltd — BOM &amp; Project Tracker</h1>
+      <div class="meta">Site 5, Kasna, Greater Noida · Quick GitHub Pages Build</div>
     </div>
-  </div>
-
-  <!-- Staff Login Modal -->
-  <div id="loginModal" class="fixed inset-0 bg-slate-900/65 z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-900 text-white flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"></path>
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Staff Login — Edit Access</h3>
-            <p class="text-xs text-slate-500">Public users can view; login required to add/edit/delete</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeLoginModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <form onsubmit="handleLoginSubmit(event)" class="mt-4 space-y-4">
-        <div>
-          <label for="loginUserId" class="block text-xs font-semibold text-slate-700 mb-1">Staff Login ID *</label>
-          <input type="text" id="loginUserId" required autocomplete="username" placeholder="e.g., admin, prod1, design1, elec1" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none" />
-        </div>
-        <div>
-          <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password *</label>
-          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none" />
-        </div>
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-[11px] text-slate-600 space-y-1">
-          <p class="font-bold text-slate-800">Pre-Configured Staff Accounts:</p>
-          <p>• Admin: <code class="bg-white px-1.5 py-0.5 rounded border">Ritesh Nimoy</code> / <code class="bg-white px-1.5 py-0.5 rounded border">Riteshnimoy@2002</code></p>
-          <p>• Production: <code class="bg-white px-1.5 py-0.5 rounded border">prod1</code> / <code class="bg-white px-1.5 py-0.5 rounded border">2222</code></p>
-          <p>• Design &amp; BOM: <code class="bg-white px-1.5 py-0.5 rounded border">design1</code> / <code class="bg-white px-1.5 py-0.5 rounded border">1111</code></p>
-          <p>• Electrical &amp; Panel: <code class="bg-white px-1.5 py-0.5 rounded border">elec1</code> / <code class="bg-white px-1.5 py-0.5 rounded border">3333</code></p>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeLoginModal()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">Stay View-Only</button>
-          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 shadow-sm transition cursor-pointer">Login &amp; Unlock</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-
-  <!-- Admin Account Manager Modal (Admin Only) -->
-  <div id="accountModal" class="fixed inset-0 bg-slate-900/65 z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-200 max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div>
-          <h3 class="text-base font-bold text-slate-900">Manage Staff IDs &amp; Passwords</h3>
-          <p class="text-xs text-slate-500">Admin-only access — update IDs, passwords, or add/remove accounts</p>
-        </div>
-        <button type="button" onclick="closeAccountModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div id="accountRowsList" class="mt-4 space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
-
-      <form onsubmit="handleAddAccount(event)" class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-4 gap-2">
-        <input id="newAcctId" required placeholder="New ID (lowercase)" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
-        <input id="newAcctPass" required placeholder="Password" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white" />
-        <select id="newAcctRole" class="px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white">
-          <option value="Production">Production</option>
-          <option value="Design & BOM">Design &amp; BOM</option>
-          <option value="Electrical & Panel">Electrical &amp; Panel</option>
-          <option value="Admin">Admin</option>
-        </select>
-        <button type="submit" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer">+ Add</button>
-      </form>
-
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
-        <button type="button" onclick="resetAccountsToDefault()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 cursor-pointer">Reset Defaults</button>
-        <div class="flex gap-2">
-          <button type="button" onclick="closeAccountModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer">Cancel</button>
-          <button type="button" onclick="saveAccountsFromModal()" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-blue-700 hover:bg-blue-800 cursor-pointer">Save Changes</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-
-    <!-- Project Summary Modal (Open -> Full Progress & Breakdown) -->
-  <div id="projectSummaryModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-3 sm:p-5 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden">
-      <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white px-5 py-4 flex items-start justify-between gap-4">
-        <div>
-          <div class="flex flex-wrap items-center gap-2">
-            <span id="sumProjCode" class="px-2.5 py-0.5 rounded-lg bg-cyan-400/20 text-cyan-200 font-mono text-xs font-bold border border-cyan-300/30">CODE</span>
-            <span id="sumStageBadge" class="px-2.5 py-0.5 rounded-lg bg-white/15 text-white text-xs font-semibold">Stage</span>
-            <span id="sumDispatchBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold">Dispatch</span>
-          </div>
-          <h3 id="sumProjClient" class="text-lg sm:text-xl font-extrabold mt-1.5">Project Name / Client</h3>
-          <p id="sumProjDates" class="text-xs text-blue-200 mt-0.5">Entry: - | Dispatch: -</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="printProjectSummary()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer">Print Summary</button>
-          <button type="button" onclick="closeProjectSummary()" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="projectSummaryBody" class="p-5 overflow-y-auto space-y-5 bg-slate-50">
-        <!-- Overall Progress Bar -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Overall Project Completion</span>
-            <span id="sumOverallPct" class="text-lg font-extrabold text-blue-900">0%</span>
-          </div>
-          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
-            <div id="sumOverallBar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-300" style="width:0%"></div>
-          </div>
-        </div>
-
-        <!-- Stage-by-Stage Status ("Kaun sa kaam kahan tak hua") -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5" id="sumStageCards"></div>
-
-        <!-- Counts Strip -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="sumCountsGrid"></div>
-
-        <!-- Linked Sections Preview -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 mb-2">BOM Summary</h4>
-            <div id="sumBomList" class="text-xs text-slate-600 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 mb-2">Nesting &amp; Bending Summary</h4>
-            <div id="sumNestingList" class="text-xs text-slate-600 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 mb-2">Production Work Summary</h4>
-            <div id="sumProdList" class="text-xs text-slate-600 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          </div>
-          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-            <h4 class="text-sm font-bold text-slate-900 mb-2">Packing List Summary</h4>
-            <div id="sumPackingList" class="text-xs text-slate-600 max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sync & Backup Settings Modal -->
-  <div id="syncModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-200">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 5.625c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-slate-900">Backup, Restore &amp; Data Management</h3>
-            <p class="text-xs text-slate-500">All data is stored locally in your browser (localStorage)</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeSyncModal()" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-
-      <div class="mt-4 space-y-4">
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4">
-          <h4 class="text-sm font-bold text-blue-950 mb-1">Export Full JSON Backup</h4>
-          <p class="text-xs text-blue-800 mb-3">Download all Projects, BOM rows, Nesting/Bending records, Packing Lists, and Login Logs as a single JSON file.</p>
-          <button type="button" onclick="exportJSON()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer">Download JSON Backup</button>
-        </div>
-        <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-          <h4 class="text-sm font-bold text-emerald-950 mb-1">Restore from JSON Backup</h4>
-          <p class="text-xs text-emerald-800 mb-3">Upload a previously saved JSON backup to restore your portal data.</p>
-          <label class="inline-flex items-center px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
-            Choose JSON File
-            <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
-          </label>
-        </div>
-        <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
-          <h4 class="text-sm font-bold text-rose-950 mb-1">Reset Portal Data</h4>
-          <p class="text-xs text-rose-800 mb-3">Clear all projects, BOM entries, Nesting/Bending records, packing lists, and logs. (Your 575 Material Reference items will remain safe.)</p>
-          <button type="button" onclick="confirmResetPortal()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer">Reset All Entries</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center shadow-md shrink-0">
-            <span class="font-extrabold text-lg tracking-tight text-slate-950">VAC</span>
-          </div>
-          <div>
-            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">VAC Daily Project Planning, Production &amp; BOM Portal</h1>
-            <p class="text-xs text-blue-200 mt-0.5">Value Added Coating Solution Pvt Ltd &bull; K-288 &amp; Q-21, Site 5, Kasna, Greater Noida</p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Auth Badge -->
-          <div id="authBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <span id="authStatusText">View-Only Mode</span>
-          </div>
-          <button id="loginToggleBtn" type="button" onclick="handleAuthButtonClick()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer">
-            Staff Login
-          </button>
-          <button id="manageAccountsBtn" type="button" onclick="openAccountModal()" class="hidden px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer">
-            ID &amp; Pass
-          </button>
-          <button type="button" onclick="exportColouredExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
-            Export .xlsx
-          </button>
-          <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition cursor-pointer">
-            Print
-          </button>
-          <button type="button" onclick="openSyncModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition cursor-pointer">
-            Backup / Sync
-          </button>
-        </div>
-      </div>
-    </div>
+    <div class="meta" id="statusText">Saved locally in browser</div>
   </header>
 
-  <!-- Main Content -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <!-- KPI Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm print-card">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Projects</p>
-        <p id="kpiProjects" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-amber-200 shadow-sm print-card">
-        <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Dispatch Due (&le; 7d)</p>
-        <p id="kpiDue" class="text-2xl font-extrabold text-amber-700 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-blue-200 shadow-sm print-card">
-        <p class="text-xs font-semibold text-blue-700 uppercase tracking-wider">BOM Items Added</p>
-        <p id="kpiBom" class="text-2xl font-extrabold text-blue-900 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-indigo-200 shadow-sm print-card">
-        <p class="text-xs font-semibold text-indigo-700 uppercase tracking-wider">Nesting / Bending</p>
-        <p id="kpiNesting" class="text-2xl font-extrabold text-indigo-900 mt-1">0</p>
-      </div>
-      <div class="bg-white rounded-2xl p-4 border border-emerald-200 shadow-sm print-card col-span-2 lg:col-span-1">
-        <p class="text-xs font-semibold text-emerald-700 uppercase tracking-wider">Material Ref (Code+Name)</p>
-        <p id="kpiMaterials" class="text-2xl font-extrabold text-emerald-700 mt-1">575</p>
-      </div>
-    </div>
-
-    <!-- Navigation Tabs (BOM & Nesting/Bending Separated) -->
-    <div class="flex flex-wrap gap-2 no-print">
-      <button type="button" onclick="switchTab('projects', this)" class="tab-btn active px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-blue-900 text-white shadow-sm cursor-pointer transition">Projects &amp; Dispatch</button>
-      <button type="button" onclick="switchTab('bom', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">BOM (Master List)</button>
-      <button type="button" onclick="switchTab('nesting', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">Nesting &amp; Bending Process</button>
-      <button type="button" onclick="switchTab('production', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">Production Work</button>
-      <button type="button" onclick="switchTab('materials', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">Material Reference (575)</button>
-      <button type="button" onclick="switchTab('packing', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">Packing List</button>
-      <button type="button" onclick="switchTab('logs', this)" class="tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 cursor-pointer transition">Staff Login Logs</button>
-    </div>
-
-    <!-- TAB 1: PROJECTS & DISPATCH -->
-    <section id="tab-projects" class="tab-panel bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+  <main>
+    <section class="card">
+      <div class="grid-form">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Projects &amp; Dispatch Tracker</h2>
-          <p class="text-xs text-slate-500">Track project entry dates, dispatch reminders, and current production stages</p>
+          <label for="projectName">Project / Booth Ref</label>
+          <input id="projectName" type="text" placeholder="e.g. 10m Downdraft Booth" />
         </div>
-        <input id="searchProjects" type="text" oninput="renderProjects()" placeholder="Search code, client, stage..." class="w-full md:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600 no-print" />
-      </div>
-
-      <form onsubmit="handleAddProject(event)" class="edit-only hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
-        <input id="pCode" required placeholder="Project Code (e.g. VAC-2026-01)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="pClient" required placeholder="Client / Line Name" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="pEntry" type="date" title="Entry Date" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="pDispatch" type="date" title="Dispatch Date" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <select id="pStage" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-          <option>Design / Layout</option>
-          <option>BOM Preparation</option>
-          <option>Nesting &amp; Bending</option>
-          <option>Fabrication</option>
-          <option>Painting &amp; Assembly</option>
-          <option>Ready for Dispatch</option>
-          <option>Dispatched</option>
-        </select>
-        <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer transition">+ Add Project</button>
-        </div>
-      </form>
-
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Project Code</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Client / Line</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Entry Date</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Dispatch Date</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Reminder</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Stage</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print">Summary</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print edit-only hidden">Delete</th>
-            </tr>
-          </thead>
-          <tbody id="projectsBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 2: BOM (DEDICATED MASTER BOM LIST — NO NESTING/BENDING MIXED) -->
-    <section id="tab-bom" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Bill of Materials (BOM)</h2>
-          <p class="text-xs text-slate-500">Dedicated BOM sheet with all 575 items from your Excel list (Item Code + Item Name auto-fill). Nesting &amp; Bending has its own separate tab.</p>
+          <label for="itemDesc">Item / Material Description</label>
+          <input id="itemDesc" type="text" placeholder="e.g. MS Sheet 1.6mm / Ducting" />
         </div>
-        <div class="flex flex-wrap items-center gap-2 no-print">
-          <input id="searchBom" type="text" oninput="renderBom()" placeholder="Search project, code, item..." class="w-full md:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
-          <button type="button" onclick="loadAllExcelItemsToBom()" class="edit-only hidden px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer transition">Load All 575 Excel Items to BOM</button>
-        </div>
-      </div>
-
-      <!-- Autocomplete datalist for the clean material items -->
-      <datalist id="materialCodeList"></datalist>
-      <datalist id="materialNameList"></datalist>
-
-      <form onsubmit="handleAddBom(event)" class="edit-only hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
-        <input id="bProj" required placeholder="Project Code" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="bCode" list="materialCodeList" oninput="syncBomFromCode()" placeholder="Item Code (auto-suggest)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white font-mono" />
-        <input id="bName" list="materialNameList" oninput="syncBomFromName()" required placeholder="Item Name / Description *" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white lg:col-span-2" />
-        <input id="bQty" type="number" step="any" min="0" value="1" placeholder="Qty" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="bUom" placeholder="UOM (Nos, Kg, MTR)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="bRemarks" placeholder="BOM Remarks" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white lg:col-span-3" />
-        <button type="submit" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer transition">+ Add BOM Row</button>
-      </form>
-
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left w-14">#</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Project</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Item Code</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Item Name</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-right">Qty</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">UOM</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Remarks</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print">Summary</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print edit-only hidden">Delete</th>
-            </tr>
-          </thead>
-          <tbody id="bomBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 3: SEPARATE NESTING & BENDING PROCESS -->
-    <section id="tab-nesting" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Nesting &amp; Bending Process</h2>
-          <p class="text-xs text-slate-500">Separate shop-floor workflow for sheet nesting, laser/plasma cutting, press-brake bending, and QC status</p>
+          <label for="qty">Qty</label>
+          <input id="qty" type="number" min="0" step="0.01" value="1" />
         </div>
-        <input id="searchNesting" type="text" oninput="renderNesting()" placeholder="Search project, nesting file, bending dwg..." class="w-full md:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600 no-print" />
-      </div>
-
-      <form onsubmit="handleAddNesting(event)" class="edit-only hidden bg-indigo-50/50 border border-indigo-200 rounded-xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 no-print">
-        <input id="nProj" required placeholder="Project Code *" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="nSheet" required placeholder="Sheet Spec (e.g. MS 2.0mm 1500x3000)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="nNestRef" required placeholder="Nesting File / Program Ref *" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="nBendRef" required placeholder="Bending Drawing Ref *" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="nSheetsQty" type="number" step="any" min="0" value="1" placeholder="Sheets Count" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <select id="nStatus" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-          <option>Nesting Pending</option>
-          <option>Cutting / Laser</option>
-          <option>Bending In-Progress</option>
-          <option>Bending Completed</option>
-          <option>QC Approved</option>
-        </select>
-        <input id="nOperator" placeholder="Machine / Operator" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer transition">+ Add Nesting / Bending</button>
-      </form>
-
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Project</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Sheet Spec</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Nesting Ref</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Bending Dwg</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-right">Sheets</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Process Status</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Operator / Machine</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print">Summary</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print edit-only hidden">Delete</th>
-            </tr>
-          </thead>
-          <tbody id="nestingBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-
-    <!-- TAB 3B: PRODUCTION WORK -->
-    <section id="tab-production" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Production Work Tracker</h2>
-          <p class="text-xs text-slate-500">Track fabrication, welding, powder coating / painting, assembly, and QC per project</p>
+          <label for="unitWt">Unit Wt (kg)</label>
+          <input id="unitWt" type="number" min="0" step="0.01" value="0" />
         </div>
-        <input id="searchProduction" type="text" oninput="renderProduction()" placeholder="Search project, task, status..." class="w-full md:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600 no-print" />
-      </div>
-
-      <form onsubmit="handleAddProduction(event)" class="edit-only hidden bg-amber-50/50 border border-amber-200 rounded-xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
-        <input id="prProj" required placeholder="Project Code *" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="prTask" required placeholder="Work / Task (e.g. Booth Welding, AHU Assembly)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white lg:col-span-2" />
-        <select id="prStatus" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-          <option>Pending</option>
-          <option>In Progress</option>
-          <option>Completed</option>
-        </select>
-        <input id="prOwner" placeholder="Supervisor / Bay" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
-          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition">+ Add Production Work</button>
-        </div>
-      </form>
-
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Project</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Work / Task</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Status</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Supervisor / Bay</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print edit-only hidden">Action</th>
-            </tr>
-          </thead>
-          <tbody id="productionBody" class="divide-y divide-slate-200"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- TAB 4: MATERIAL REFERENCE (ALL ITEMS FROM EXCEL: ONLY CODE & NAME) -->
-    <section id="tab-materials" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Material Reference List (Excel Import)</h2>
-          <p class="text-xs text-slate-500">Showing only <strong>Item Code</strong> and <strong>Item Name</strong> from your uploaded Excel file (all old reference items removed).</p>
-        </div>
-        <div class="flex items-center gap-2 no-print">
-          <input id="searchMaterials" type="text" oninput="renderMaterials()" placeholder="Search item code or name..." class="w-full md:w-72 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
-          <span id="matMatchCount" class="text-xs font-bold text-slate-600 whitespace-nowrap bg-slate-100 px-2.5 py-1.5 rounded-lg border border-slate-200">575 items</span>
+          <label for="status">Stage</label>
+          <select id="status">
+            <option value="Design">Design</option>
+            <option value="Nesting / Bending">Nesting / Bending</option>
+            <option value="Fabrication">Fabrication</option>
+            <option value="Dispatch Ready">Dispatch Ready</option>
+          </select>
         </div>
       </div>
-
-      <div class="overflow-x-auto max-h-[540px] border border-slate-200 rounded-xl">
-        <table class="w-full border-collapse text-sm">
-          <thead class="sticky top-0 bg-slate-100 z-10">
-            <tr class="text-slate-700 text-xs uppercase">
-              <th class="border-b border-r border-slate-200 px-3 py-2.5 text-left w-16">#</th>
-              <th class="border-b border-r border-slate-200 px-3 py-2.5 text-left w-44">Item Code</th>
-              <th class="border-b border-slate-200 px-3 py-2.5 text-left">Item Name</th>
-              <th class="border-b border-l border-slate-200 px-3 py-2.5 text-center w-28 no-print edit-only hidden">Quick Add</th>
-            </tr>
-          </thead>
-          <tbody id="materialsBody" class="divide-y divide-slate-200"></tbody>
-        </table>
+      <div class="actions">
+        <button id="addBtn" type="button">Add BOM Line</button>
+        <button id="exportCsvBtn" type="button" class="success">Export CSV (Excel)</button>
+        <button id="clearAllBtn" type="button" class="secondary">Clear All</button>
       </div>
     </section>
 
-    <!-- TAB 5: PACKING LIST -->
-    <section id="tab-packing" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">Packing List</h2>
-          <p class="text-xs text-slate-500">Manage crates, bundles, descriptions, and gross weights for dispatch</p>
-        </div>
-        <input id="searchPacking" type="text" oninput="renderPacking()" placeholder="Search project, crate..." class="w-full md:w-64 px-3.5 py-2 rounded-xl border border-slate-300 text-sm outline-none focus:ring-2 focus:ring-blue-600 no-print" />
-      </div>
-
-      <form onsubmit="handleAddPacking(event)" class="edit-only hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
-        <input id="kProj" required placeholder="Project Code" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="kCrate" required placeholder="Crate / Bundle No." class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <input id="kDesc" required placeholder="Description" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white lg:col-span-2" />
-        <input id="kWt" type="number" step="any" min="0" placeholder="Weight (kg)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white" />
-        <div class="sm:col-span-2 lg:col-span-5 flex justify-end">
-          <button type="submit" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer transition">+ Add Packing Row</button>
-        </div>
-      </form>
-
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
+    <section class="card">
+      <div class="table-wrap">
+        <table>
           <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Project Code</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Crate / Bundle</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Description</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-right">Weight (kg)</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print">Summary</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-center no-print edit-only hidden">Delete</th>
+            <tr>
+              <th>#</th>
+              <th>Project</th>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Unit Wt (kg)</th>
+              <th>Total Wt (kg)</th>
+              <th>Stage</th>
+              <th>Action</th>
             </tr>
           </thead>
-          <tbody id="packingBody" class="divide-y divide-slate-200"></tbody>
+          <tbody id="bomBody"></tbody>
         </table>
       </div>
-    </section>
-
-    <!-- TAB 6: STAFF LOGIN LOGS -->
-    <section id="tab-logs" class="tab-panel hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 print-card">
-      <div class="mb-4">
-        <h2 class="text-base sm:text-lg font-bold text-slate-900">Staff Login &amp; Activity Logs</h2>
-        <p class="text-xs text-slate-500">Audit trail of staff logins and data updates</p>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse text-sm">
-          <thead>
-            <tr class="bg-slate-100 text-slate-700 text-xs uppercase">
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Staff ID</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Role</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Timestamp</th>
-              <th class="border border-slate-200 px-3 py-2.5 text-left">Action</th>
-            </tr>
-          </thead>
-          <tbody id="logsBody" class="divide-y divide-slate-200"></tbody>
-        </table>
+      <div class="totals">
+        <div>Lines: <strong id="lineCount">0</strong></div>
+        <div>Total Qty: <strong id="totalQty">0</strong></div>
+        <div>Total Weight: <strong id="totalWt">0.00 kg</strong></div>
       </div>
     </section>
-
   </main>
 
   <script>
-    // =========================================================================
-    // 1. CLEAN MATERIAL REFERENCE (Excel Import — ONLY Code & Name)
-    // =========================================================================
-    const MATERIAL_REFERENCE = [{"code": "RM-PLA-0001", "name": "ACRLIC PLASTIC SHEET"}, {"code": "RM-PLA-0002", "name": "ACRLIC PLASTIC SHEET -  (FIL-1)"}, {"code": "RM-AIR-0001", "name": "AIR DISTRIBUTOR HUB ( FOR CABINET)"}, {"code": "RM-AIR-0033", "name": "MALE PLUG 1/2\" PM-40 JELPC BOOTH"}, {"code": "RM-AIR-0034", "name": "PIPE SOCKET 3/8\" SP-30 JELPC BOOTH"}, {"code": "RM-AIR-0002", "name": "AIR MOVER"}, {"code": "RM-FIL-0001", "name": "AIR FILTER"}, {"code": "RM-SFT-0002", "name": "ALLUMINUME SHAFT-  25MM"}, {"code": "RM-SFT-0001", "name": "ALLUMINUME SHAFT - 45 MM"}, {"code": "RM-SFT-0003", "name": "ALLUMINUME- SHEET ROLL"}, {"code": "RM-SFT-0008", "name": "SHAFT 45*900"}, {"code": "RM-BRG-0009", "name": "BEARING-BEARING BLOCK SN 510"}, {"code": "RM-BRG-0011", "name": "BEARING-BEARING BLOCK SN610"}, {"code": "RM-BRG-0008", "name": "BEARING-BEARING BLOCK 515"}, {"code": "RM-BRG-0010", "name": "BEARING-BEARING BLOCK SN 609"}, {"code": "RM-BRG-0016", "name": "BEARING-BEARING SKF  22310EAKD1C3"}, {"code": "RM-BRG-0015", "name": "BEARING-BEARING SKF  22215EAKD1"}, {"code": "RM-BRG-0013", "name": "BEARING-BEARING BLOCK UCP212D1"}, {"code": "RM-BRG-0014", "name": "BEARING-BEARING SKF  22210 EK"}, {"code": "RM-BRG-0012", "name": "BEARING-BEARING BLOCK UCP208D1"}, {"code": "RM-BRG-0005", "name": "BEARING-ADAPTER SLEEVES-H 2310 HKG"}, {"code": "RM-BRG-0006", "name": "BEARING-ADAPTER SLEEVES-H 310 HKG"}, {"code": "RM-BRG-0007", "name": "BEARING-ADAPTER SLEEVES-H 315 HKG"}, {"code": "RM-BRG-0017", "name": "BEARING-OVEN -6201ZZC3/2AS"}, {"code": "RM-OVN-0002", "name": "BLANKET -128*25 MM (BUNDLE)"}, {"code": "RM-OVN-0003", "name": "BLANKET KI JALI (MTR) WIRE MESH"}, {"code": "RM-HRD-0001", "name": "BOTH- HING FOR BOOTH - 8"}, {"code": "RM-AIR-0009", "name": "BUSH - BUSH CONNECTOR- 8*6 MM  AIR MOVERS"}, {"code": "RM-OVN-0005", "name": "BURNER 70"}, {"code": "RM-OVN-0004", "name": "BURNER 170"}, {"code": "RM-OVN-0006", "name": "BURNER SMALL 250"}, {"code": "RM-OVN-0007", "name": "GAS TRAIN"}, {"code": "RM-PTR-0001", "name": "BUSH- PP1 BUSH"}, {"code": "RM-HRD-0002", "name": "CABINET LOCK"}, {"code": "RM-FST-0002", "name": "CABINET-CABINET- 8 MM ALANKI BOLT"}, {"code": "RM-HRD-0003", "name": "CABINET-CABINET HING SS"}, {"code": "RM-PIP-0003", "name": "CABINET-CABINET MS NIPPLE"}, {"code": "RM-CAB-0003", "name": "CABLE TRAY-100MM"}, {"code": "RM-CAB-0004", "name": "CABLE TRAY-200MM"}, {"code": "RM-CAB-0005", "name": "CABLE TRAY CLIT"}, {"code": "RM-CAB-0006", "name": "CABLE TRAY PATTI"}, {"code": "RM-CHM-0001", "name": "CHEMICAL-BOOTH-NEUTRIZER ( BOOTH) NC"}, {"code": "RM-CHM-0002", "name": "CHEMICAL-ELECTROCYTE ( BOOTH)BS 1 WC"}, {"code": "RM-CHM-0009", "name": "WELDBRIGHT GEL K-2"}, {"code": "RM-TLS-0003", "name": "BRUSH -BOOTH -1"}, {"code": "RM-FIL-0008", "name": "FILTER CARTRIDGE 325*600"}, {"code": "RM-FIL-0003", "name": "AIR FILTER 610*610*50MM EU 4"}, {"code": "RM-FIL-0019", "name": "GLASS FIVER FLOOR FILTER L:20 MM TH:100 MM"}, {"code": "RM-FIL-0002", "name": "AIR FILTER 1MTR*10MTR"}, {"code": "RM-FIL-0005", "name": "CARTRIDGE FILTER BIG FILTER GASKET"}, {"code": "RM-FIL-0013", "name": "FILTER WHITE GLASS"}, {"code": "RM-FIL-0007", "name": "FILTER CARTRIDGE"}, {"code": "RM-FIL-0004", "name": "AIR  FILTER(GI PRE FILTER 605*605 540*540)"}, {"code": "RM-FIL-0020", "name": "VENTURI- FOR  FILTER"}, {"code": "RM-PTR-0003", "name": "CHAIN- GEAR BOX"}, {"code": "RM-PTR-0002", "name": "CHAIN PULI"}, {"code": "RM-PIP-0007", "name": "CLAMP -HOSE CLAMP -100 MM"}, {"code": "RM-PIP-0006", "name": "CLAMP -60 MM PIPE"}, {"code": "RM-PIP-0005", "name": "CLAMP -40 MM PIPE"}, {"code": "RM-PIP-0008", "name": "CLAMP -SMALL CLEANING FITTING"}, {"code": "RM-PIP-0004", "name": "CLAMP -100 MM PIPE BIG SIGE"}, {"code": "RM-PIP-0013", "name": "CLEANING CPVC PIPE 20 MM"}, {"code": "RM-PIP-0011", "name": "CLEANING CPVC PIPE 15 MM"}, {"code": "RM-PIP-0014", "name": "CLEANING CPVC PIPE 20 MM FEMALE"}, {"code": "RM-PIP-0012", "name": "CLEANING CPVC PIPE 15 MM FEMALE"}, {"code": "RM-PIP-0015", "name": "CLEANING CPVC PIPE 40 MM"}, {"code": "RM-PIP-0037", "name": "SS  PIPE 40 MM"}, {"code": "RM-AIR-0004", "name": "AIR WATER /PNEUMATIC HOSE"}, {"code": "RM-GAU-0001", "name": "CO2 FLOW METER"}, {"code": "RM-DMP-0004", "name": "DAMPHER (300*285)"}, {"code": "RM-DMP-0003", "name": "DAMPHER (300*300)"}, {"code": "RM-DMP-0007", "name": "DAMPHER (250*200)"}, {"code": "RM-DMP-0008", "name": "DAMPHER (360*210)"}, {"code": "RM-DMP-0001", "name": "DAMPHER (530*330)"}, {"code": "RM-DMP-0009", "name": "DAMPHER (480*480)"}, {"code": "RM-DMP-0005", "name": "DAMPHER (200*200)"}, {"code": "RM-DMP-0002", "name": "DAMPHER (490*285)"}, {"code": "RM-DMP-0011", "name": "LUVAR 400*400"}, {"code": "RM-DMP-0012", "name": "LUVAR 600*300"}, {"code": "RM-TLS-0001", "name": "DRILL BIT 3 MM"}, {"code": "RM-TLS-0002", "name": "DRILL BIT 3.5 MM"}, {"code": "RM-TLS-0004", "name": "DRILL BIT 4 MM"}, {"code": "RM-TLS-0005", "name": "DRILL BIT 4.5 MM"}, {"code": "RM-TLS-0006", "name": "DRILL BIT 5 MM"}, {"code": "RM-TLS-0007", "name": "DRILL BIT 5.5 MM"}, {"code": "RM-TLS-0008", "name": "DRILL BIT 6 MM"}, {"code": "RM-TLS-0009", "name": "DRILL BIT 6.5 MM"}, {"code": "RM-TLS-0010", "name": "DRILL BIT 7 MM"}, {"code": "RM-TLS-0011", "name": "DRILL BIT 7.5 MM"}, {"code": "RM-TLS-0012", "name": "DRILL BIT 8 MM"}, {"code": "RM-TLS-0013", "name": "DRILL BIT 9 MM"}, {"code": "RM-TLS-0014", "name": "DRILL BIT 9.5 MM"}, {"code": "RM-TLS-0015", "name": "DRILL BIT 10 MM"}, {"code": "RM-TLS-0016", "name": "DRILL BIT 10.5 MM"}, {"code": "RM-TLS-0017", "name": "DRILL BIT 11 MM"}, {"code": "RM-TLS-0018", "name": "DRILL BIT 12 MM"}, {"code": "RM-TLS-0019", "name": "DRILL BIT 13 MM"}, {"code": "RM-HRD-0004", "name": "DOOR STOPPER"}, {"code": "RM-AIR-0015", "name": "ELBO-JOINTER 8 MM"}, {"code": "RM-AIR-0032", "name": "MALE ELBOW 8MM*1/8\" (FIL-3)"}, {"code": "RM-AIR-0022", "name": "EPL8-02MALE ELBOW 8*1/4\"   100 LTR HOPPER"}, {"code": "RM-AIR-0021", "name": "EPL 6-01 MALE ELBOW 6*1/8\"    SPAC"}, {"code": "RM-CAB-0008", "name": "ELEC.-CABLE TIE-250 MM"}, {"code": "RM-CAB-0007", "name": "ELEC.-CABLE TIE-150 MM"}, {"code": "RM-ELP-0001", "name": "ELEC.-ON OFF SWITCH"}, {"code": "RM-ELP-0006", "name": "BOX 150*150*70"}, {"code": "RM-ELP-0005", "name": "BOX 110*140*80"}, {"code": "RM-WLD-0001", "name": "ELEC.-TIG ELECTRODES"}, {"code": "RM-ELP-0002", "name": "ELEC.-PUSH BUTTON SWITCH"}, {"code": "RM-WLD-0002", "name": "ELECTRODE HOLDER"}, {"code": "RM-ELP-0004", "name": "ELECTRICAL BOARD SINGLE PHASE"}, {"code": "RM-ELP-0003", "name": "ELECTRICAL BOARD DOUBLE PHASE"}, {"code": "RM-ELP-0007", "name": "LIMIT SWITCH NEW PART"}, {"code": "RM-LGT-0002", "name": "ELEC.-TUBE LIGHT"}, {"code": "RM-LGT-0003", "name": "ELEC.-TUBE LIGHT 2 FEET"}, {"code": "RM-LGT-0001", "name": "ELEC.-BATTEN -18%"}, {"code": "RM-FST-0005", "name": "FASTNERS - M10"}, {"code": "RM-FST-0006", "name": "FASTNERS - M10*5 INCHI"}, {"code": "RM-FST-0003", "name": "FASTNER -10MM"}, {"code": "RM-FST-0007", "name": "FASTNERS -M12"}, {"code": "RM-FST-0004", "name": "FASTNER -16 MM"}, {"code": "RM-CHM-0008", "name": "SR 505 (FEVICOL)"}, {"code": "RM-WLD-0003", "name": "FILLER WIRE - 1.6 MM- MS"}, {"code": "RM-WLD-0005", "name": "FILLER WIRE -2.4 MM- MS"}, {"code": "RM-WLD-0004", "name": "FILLER WIRE -1 MM MTR-PLASTIC PVC"}, {"code": "RM-HRD-0011", "name": "MS HINGS-8431(FIL-4)"}, {"code": "RM-FIL-0012", "name": "FILTER DUST CLOTH  1600"}, {"code": "RM-FIL-0011", "name": "FILTER DUST CLOTH  12000"}, {"code": "RM-FIL-0006", "name": "COTTON CLOTH (FOR DUCT)"}, {"code": "RM-FIL-0010", "name": "FILTER COVER 16000"}, {"code": "RM-FIL-0009", "name": "FILTER COVER 12000"}, {"code": "RM-GSK-0001", "name": "FLATE ROPE"}, {"code": "RM-GSK-0005", "name": "GLAND DORI"}, {"code": "RM-LGT-0004", "name": "LED TUBE LIGHT -(FOR FILTER - 1)"}, {"code": "RM-SAF-0001", "name": "FIRE-FIRE EXTINGUISHER 4 KG (ABC)"}, {"code": "RM-HRD-0007", "name": "LILON BRICKET -8431 (BOOTH-2 PCS)-SMALL2"}, {"code": "RM-HRD-0008", "name": "LILON BRICKET -8431 (BOOTH-2 PCS)-SMALL"}, {"code": "RM-HRD-0006", "name": "LILON BRICKET -8431 (BOOTH-2 PCS)"}, {"code": "RM-GND-0002", "name": "FLAP DISC 4 \" -6804"}, {"code": "RM-GND-0003", "name": "FLAP DISC 5 \""}, {"code": "RM-GND-0001", "name": "BUFFING POLISHING WHEEL"}, {"code": "RM-GND-0011", "name": "WHEEL 120 NM. FLAP"}, {"code": "RM-GND-0010", "name": "SOAP"}, {"code": "RM-GND-0012", "name": "WHEEL CLOTH"}, {"code": "RM-GND-0009", "name": "PAPER"}, {"code": "RM-FIL-0016", "name": "FLUIDIZED SHEET 2\" FEET*2\" FEET"}, {"code": "RM-FIL-0018", "name": "FLUIDIZED SHEET 600*600"}, {"code": "RM-FIL-0014", "name": "FLUDISING SHEET 50 LIT"}, {"code": "RM-FIL-0017", "name": "FLUIDIZED SHEET 292 MM CIRCLE"}, {"code": "RM-FIL-0015", "name": "FLUDISING SHEET 50 LIT   IMPORT"}, {"code": "RM-GSK-0002", "name": "FOAM L-1850MM, W-890MM, THICKNESS-110MM"}, {"code": "RM-AIR-0003", "name": "AIR REGULATOR 1/4\" (CABINET)"}, {"code": "RM-AIR-0027", "name": "FR 1/2\" SPAC (FILTER)"}, {"code": "RM-AIR-0028", "name": "FR 1/4\" WITH METAL GUARD SPAC"}, {"code": "RM-AIR-0029", "name": "FR UNIT (STAND)  JANETIC"}, {"code": "RM-AIR-0031", "name": "FRL 1/2\"  (TWO)"}, {"code": "RM-GSK-0003", "name": "GASKET-NEW HOPPER GASKET IMPORT"}, {"code": "RM-GSK-0011", "name": "RUBBER PROFILE SIDE HARD 100 LTR HOPPER"}, {"code": "RM-GSK-0006", "name": "RUBBER GASKET PROFILE 40*10MM"}, {"code": "RM-GSK-0010", "name": "RUBBER PROFILE NON CELLULAR (30*25)"}, {"code": "RM-GSK-0004", "name": "GASKET-SOL0NOID PLAN (RUBBER SHEET -3MM)"}, {"code": "RM-GSK-0008", "name": "RUBBER PROFILE (FOR FILTER ) -3MTR"}, {"code": "RM-GSK-0009", "name": "RUBBER PROFILE CELLULAR -4008 (BOOTH -7)"}, {"code": "RM-GSK-0007", "name": "RUBBER PAD (SIEVE -1P)"}, {"code": "RM-PIP-0032", "name": "PVC FLEXIBILE PIPE 12 MM"}, {"code": "RM-GUN-0008", "name": "GEMA- 100 MM ID FLEXIBILE PIPE"}, {"code": "RM-GUN-0009", "name": "GEMA- 60 MM ID FLEXIBILE PIPE"}, {"code": "RM-GUN-0007", "name": "GEMA COUPPLER  40*40  MM"}, {"code": "RM-GUN-0005", "name": "GEMA COUPPLER 30*30 MM"}, {"code": "RM-GUN-0006", "name": "GEMA COUPPLER 30*40  MM"}, {"code": "RM-GUN-0004", "name": "GEMA -STOPPER CABLE"}, {"code": "RM-PIP-0019", "name": "GI TEE 15 MM"}, {"code": "RM-CHM-0003", "name": "GREASE"}, {"code": "RM-GND-0006", "name": "GRINDING-CUTTING WHEEL 14 \""}, {"code": "RM-GND-0005", "name": "GRINDING- WHEEL 4\""}, {"code": "RM-GND-0004", "name": "GRINDING- WHEEL 14\""}, {"code": "RM-GND-0007", "name": "GRINDING-CUTTING WHEEL 4 \""}, {"code": "RM-GND-0008", "name": "GRINDING-CUTTING WHEEL 5 \""}, {"code": "RM-TLS-0020", "name": "HAND TAP SET 5 MM"}, {"code": "RM-TLS-0021", "name": "HAND TAP SET 6 MM"}, {"code": "RM-TLS-0022", "name": "HAND TAP SET 8 MM"}, {"code": "RM-HRD-0005", "name": "HINGS- DOOR 4\""}, {"code": "RM-GUN-0015", "name": "INJECTOR HOLDER"}, {"code": "RM-GUN-0018", "name": "ROUND CAP (FOR HOPPER INJECTOR -100)"}, {"code": "RM-LGT-0005", "name": "STREET LIGHT 200 WATT"}, {"code": "RM-CHM-0004", "name": "M SEAL (GREASE)"}, {"code": "RM-GAU-0002", "name": "METER JMM ( FILTER METER)"}, {"code": "RM-GAU-0003", "name": "METER JMM ( FOR CABINET)"}, {"code": "RM-AIR-0005", "name": "BALL VALUE (FILTER -1-2)  MINI"}, {"code": "RM-MOT-0002", "name": "5 HP DOL STARTER"}, {"code": "RM-MOT-0003", "name": "ABB 10HP 2800 RPM FLG"}, {"code": "RM-MOT-0018", "name": "GEMA MOTOR"}, {"code": "RM-MOT-0004", "name": "ABB 15HP 1440 RPM FOOT"}, {"code": "RM-MOT-0006", "name": "ABB 20HP 2800 RPM FLG"}, {"code": "RM-MOT-0007", "name": "ABB 25HP 1440 RPM FLG"}, {"code": "RM-MOT-0009", "name": "ABB 30 HP 2880 RPM FLG"}, {"code": "RM-MOT-0005", "name": "ABB 20HP 1440 RPM FOOT"}, {"code": "RM-MOT-0001", "name": "10 HP STARTER"}, {"code": "RM-MOT-0011", "name": "ABB 3HP 2800RPM FLG"}, {"code": "RM-MOT-0010", "name": "ABB 3HP 1440RPM FOOT"}, {"code": "RM-MOT-0008", "name": "ABB 2HP 1440RPM FLG"}, {"code": "RM-MOT-0015", "name": "ABB 5HP 2800RPM FLG"}, {"code": "RM-MOT-0014", "name": "ABB 5HP 1440RPM FOOT"}, {"code": "RM-MOT-0016", "name": "ABB 7.5HP 2800 RPM FLG"}, {"code": "RM-MOT-0012", "name": "ABB 40 HP 2800 RPM FLG"}, {"code": "RM-MOT-0013", "name": "ABB 50 HP 2800 RPM FLG"}, {"code": "RM-PTR-0009", "name": "MOTOR COUPLING 7.5/10HP (ID-38mm;OD-250mm)"}, {"code": "RM-PTR-0005", "name": "MOTOR COUPLING 2/3HP (ID-24mm;OD-200mm)"}, {"code": "RM-PTR-0008", "name": "MOTOR COUPLING 5HP (ID-28mm;OD-200mm)"}, {"code": "RM-PTR-0004", "name": "MOTOR COUPLING 15/20HP (ID-42mm;OD-300mm)"}, {"code": "RM-PTR-0006", "name": "MOTOR COUPLING 30HP (ID-48mm;OD-300mm)"}, {"code": "RM-PTR-0007", "name": "MOTOR COUPLING 40HP (ID-55mm;OD-300mm)"}, {"code": "RM-PTR-0010", "name": "PULLEY DOUBLE BELT 4\" (28 MM)"}, {"code": "RM-PTR-0011", "name": "PULLEY DOUBLE BELT 5\" (28 MM)"}, {"code": "RM-PTR-0012", "name": "PULLEY DOUBLE BELT 6\" (28 MM)"}, {"code": "RM-PTR-0013", "name": "PULLEY TRIPLE BELT 8\" (55 MM)"}, {"code": "RM-PTR-0015", "name": "V-BELT B-40"}, {"code": "RM-PTR-0018", "name": "V-BELT B-54"}, {"code": "RM-PTR-0020", "name": "V-BELT B-62"}, {"code": "RM-PTR-0019", "name": "V-BELT B-58"}, {"code": "RM-PTR-0017", "name": "V-BELT B-48"}, {"code": "RM-PTR-0022", "name": "V-BELT C-68"}, {"code": "RM-PTR-0021", "name": "V-BELT C-51"}, {"code": "RM-WHL-0003", "name": "OVEN TROLLY WHEEL 4\""}, {"code": "RM-WHL-0002", "name": "OVEN TROLLY WHEEL 3\""}, {"code": "RM-OVN-0008", "name": "OVEN GAS FITTING"}, {"code": "RM-PIP-0022", "name": "M.S SHORT BEND 25 MM MS ELBOW"}, {"code": "RM-PIP-0028", "name": "MS SHOCKET-MS SHOCKET- 16 MM"}, {"code": "RM-PIP-0029", "name": "MS SHOCKET-MS SHOCKET- 30 MM"}, {"code": "RM-PIP-0025", "name": "MS SHOCKET- END CAP-8MM"}, {"code": "RM-PIP-0024", "name": "MS SHOCKET- END CAP-25MM"}, {"code": "RM-PIP-0023", "name": "MS SHOCKET- END CAP-16 MM"}, {"code": "RM-PIP-0027", "name": "MS SHOCKET- MS SHOCKET 8 MM"}, {"code": "RM-PIP-0026", "name": "MS SHOCKET- HOPPER 6MM 30 LTR"}, {"code": "RM-PIP-0030", "name": "MS TEE - 35 MM SHAFTY BALL"}, {"code": "RM-FST-0012", "name": "HIGH TENSION- BOLT M 16*30MM"}, {"code": "RM-FST-0013", "name": "HIGH TENSION- BOLT M 16*50MM"}, {"code": "RM-FST-0017", "name": "HIGH TENSION- WASHER M16"}, {"code": "RM-FST-0014", "name": "HIGH TENSION- BOLT M 18*50MM"}, {"code": "RM-FST-0018", "name": "HIGH TENSON- WASHER M18 SPRING"}, {"code": "RM-FST-0015", "name": "HIGH TENSION- BOLT M 20*50MM"}, {"code": "RM-FST-0016", "name": "HIGH TENSION- WASHER M 20 SPRING"}, {"code": "RM-FST-0001", "name": "BOLT- LAVELAR BOLT M18-300"}, {"code": "RM-FST-0028", "name": "NUT BOLT- NUT M 18 LEBLUR"}, {"code": "RM-FST-0026", "name": "NUT BOLT- M8 WASHER"}, {"code": "RM-FST-0020", "name": "NUT BOLT- BOLT M 8*3 INCHI"}, {"code": "RM-FST-0027", "name": "NUT BOLT- MS M-6*25 MM"}, {"code": "RM-FST-0022", "name": "NUT BOLT- BOLT  M16*70"}, {"code": "RM-FST-0021", "name": "NUT BOLT- BOLT  M16*40"}, {"code": "RM-FST-0030", "name": "NUT BOLT- NUT M16"}, {"code": "RM-FST-0025", "name": "NUT BOLT- M16 WASHER"}, {"code": "RM-FST-0023", "name": "NUT BOLT- M10 BOLT  HIGH TENSION"}, {"code": "RM-FST-0024", "name": "NUT BOLT- M10 NUT   HIGH TENSION"}, {"code": "RM-FST-0033", "name": "NUT BOLT-BOLT M10*1.5 INCHI"}, {"code": "RM-FST-0034", "name": "NUT BOLT-BOLT M10*30MM ( M10*1\" )"}, {"code": "RM-FST-0029", "name": "NUT BOLT- NUT M10"}, {"code": "RM-FST-0058", "name": "WASHER -10MM"}, {"code": "RM-FST-0032", "name": "NUT BOLT-BOLT & NUT M8*30"}, {"code": "RM-FST-0035", "name": "NUT BOLT-BOLT M12*1 INCH"}, {"code": "RM-FST-0039", "name": "NUT BOLT-NUT  M12"}, {"code": "RM-FST-0019", "name": "NUT BOLT - M12 WASHER"}, {"code": "RM-FST-0036", "name": "NUT BOLT-BOOTH BUTTERFLY NUT NUB BLACK"}, {"code": "RM-FST-0037", "name": "NUT BOLT-BUTTERFLY NUT M10"}, {"code": "RM-FST-0040", "name": "NUT BOLT-SELF DRILLLING  SCREW  6*25 MM"}, {"code": "RM-FST-0041", "name": "NUT BOLT-SELF SCREW  (12-14*68 MM)"}, {"code": "RM-FST-0038", "name": "NUT BOLT-MS  STUDE BOLT BOOTH -6*25 MM"}, {"code": "RM-FST-0045", "name": "NUT BOLT-SS  STUDE BOLT BOOTH -6*25 MM"}, {"code": "RM-FST-0060", "name": "WELD STUD _SS_6 MM"}, {"code": "RM-FST-0061", "name": "WELD STUD _SS_8 MM"}, {"code": "RM-FST-0042", "name": "NUT BOLT-SS BOLT M12*25 MM"}, {"code": "RM-FST-0043", "name": "NUT BOLT-SS NUT 12M"}, {"code": "RM-FST-0046", "name": "NUT BOLT-SS WASHER 12 MM"}, {"code": "RM-FST-0031", "name": "NUT BOLT-4 SUTI BOLT FILTER"}, {"code": "RM-FST-0050", "name": "SS HEX BOLT -6*16 MM"}, {"code": "RM-FST-0054", "name": "SS NUT -6MM"}, {"code": "RM-FST-0059", "name": "WASHER -6 MM"}, {"code": "RM-FST-0051", "name": "SS HEX BOLT -8*12MM"}, {"code": "RM-FST-0052", "name": "SS HEX BOLT -8*25MM"}, {"code": "RM-FST-0053", "name": "SS HEX BOLT -8*40MM"}, {"code": "RM-FST-0057", "name": "SS WASHER -8MM"}, {"code": "RM-FST-0044", "name": "NUT BOLT-SS NUT BOLT 3 MM"}, {"code": "RM-FST-0055", "name": "SS NUT -8MM"}, {"code": "RM-FST-0056", "name": "SS SCREW M 6*25 MM"}, {"code": "RM-FST-0008", "name": "FLANGE BOLT M6*25"}, {"code": "RM-FST-0010", "name": "FLANGE NUT M6"}, {"code": "RM-FST-0009", "name": "FLANGE BOLT M8*25"}, {"code": "RM-FST-0011", "name": "FLANGE NUT M8"}, {"code": "RM-HRD-0012", "name": "OVEN - LOCK SET (1/2-OVEN)"}, {"code": "RM-HRD-0014", "name": "OVEN-HINCH GUTKHA"}, {"code": "RM-HRD-0013", "name": "OVEN-HINGES -(4/6-OVEN)"}, {"code": "RM-PKG-0009", "name": "PACKING-BUBBLE ROLL"}, {"code": "RM-PKG-0002", "name": "BOX FOR POWDER OPTIFINISH"}, {"code": "RM-PKG-0017", "name": "PACKING-POLYTHIN OPTIFINISH"}, {"code": "RM-PKG-0003", "name": "BOX SET FOR HOPPER _ 50LTR"}, {"code": "RM-PKG-0010", "name": "PACKING-CORRUGATED BOX FOR 100 LIT HOPPER"}, {"code": "RM-PKG-0011", "name": "PACKING-CORRUGATED BOX FOR 30 LIT HOPPER"}, {"code": "RM-PKG-0012", "name": "PACKING-CORRUGATED BOX FOR 30LIT TROLLY"}, {"code": "RM-PKG-0013", "name": "PACKING-CORRUGATED BOX FOR STAND"}, {"code": "RM-PKG-0004", "name": "BOX SET FOR TROLIEY_ 100 LTR"}, {"code": "RM-PKG-0008", "name": "PACKING- BOX FOR GUN KIT"}, {"code": "RM-PKG-0015", "name": "PACKING-GAP GUN"}, {"code": "RM-PKG-0014", "name": "PACKING-CORRUGATED BOX FOR TROLLY MASTER"}, {"code": "RM-PKG-0016", "name": "PACKING-GAP IMPORT"}, {"code": "RM-PKG-0019", "name": "PACKING-SRINK STRECH FILM ROLL 6\""}, {"code": "RM-PKG-0018", "name": "PACKING-SRINK STRECH FILM ROLL 18\""}, {"code": "RM-PKG-0021", "name": "PACKING-TIRPAL"}, {"code": "RM-PKG-0005", "name": "MASKING TAPE"}, {"code": "RM-PKG-0001", "name": "ADHESIVE TAPE CELLO"}, {"code": "RM-PKG-0020", "name": "PACKING-TAPE-BROWN TAPE"}, {"code": "RM-PNT-0008", "name": "NEROTHANE ENAMEL RAL 5012 (1021507) BLUE"}, {"code": "RM-PNT-0003", "name": "GOLDEN YELLOW     (1010849)"}, {"code": "RM-PNT-0005", "name": "HI GLOSSY WHITE"}, {"code": "RM-PNT-0002", "name": "DEEP ORANGE"}, {"code": "RM-PNT-0020", "name": "PANTOR YELLOW MIX"}, {"code": "RM-PNT-0021", "name": "RICH PRIMER"}, {"code": "RM-PNT-0007", "name": "NEROMIN ROZC PRIMER 2074 P (8828)"}, {"code": "RM-PNT-0006", "name": "LIGHT GREY"}, {"code": "RM-PNT-0004", "name": "HI GLOSSY FINISHER"}, {"code": "RM-PNT-0013", "name": "PAINT-SILVER SPRAY"}, {"code": "RM-PNT-0019", "name": "PAINT-WELDING SPRAY"}, {"code": "RM-PNT-0022", "name": "SIVER PAINT ALUMINIUM GLOSSY (HR PAINT)1007795"}, {"code": "RM-PNT-0001", "name": "1K CASTING SELER BLACK 20 LT (1062868)"}, {"code": "RM-GUN-0016", "name": "PAINT- GUN"}, {"code": "RM-PNT-0023", "name": "TT NC THINNER 20 LTR"}, {"code": "RM-PNT-0010", "name": "PAINT -TT EPOXY THINNER 4 LTR"}, {"code": "RM-PNT-0009", "name": "PAINT -PRIMER GREY"}, {"code": "RM-PNT-0011", "name": "PAINT -TT PU ECO THINNER _02 _20- L"}, {"code": "RM-PNT-0012", "name": "PAINT -WHITE ALUMINIUM"}, {"code": "RM-PNT-0024", "name": "TURPENTINE OIL"}, {"code": "RM-PNT-0015", "name": "PAINT-TOUCH-UP PAINT (WHITE GL )"}, {"code": "RM-PNT-0014", "name": "PAINT-TOUCH-UP COOL MINE GREY"}, {"code": "RM-PNT-0016", "name": "PAINT-TOUCH-UP PAINT (YELLOW)"}, {"code": "RM-PNT-0017", "name": "PAINT-TOUCH-UP PAINT MID SIEM GREY"}, {"code": "RM-PNT-0018", "name": "PAINT-TOUCH-UP PAINT WHITE ALLUMINUME"}, {"code": "RM-ELP-0014", "name": "LT  PANEL- 50 HP"}, {"code": "RM-ELP-0009", "name": "LT PANEL - 40 HP"}, {"code": "RM-ELP-0012", "name": "LT PANEL -30 HP"}, {"code": "RM-ELP-0011", "name": "LT PANEL -20 HP"}, {"code": "RM-ELP-0010", "name": "LT OVEN PANEL - 15 HP"}, {"code": "RM-ELP-0015", "name": "LT PANEL-10 HP"}, {"code": "RM-ELP-0008", "name": "LT OVEN PANEL - 5 HP"}, {"code": "RM-ELP-0013", "name": "LT OVEN PANEL - 30 HP"}, {"code": "RM-CAB-0010", "name": "PG = 13.5"}, {"code": "RM-CAB-0018", "name": "PG = 9"}, {"code": "RM-CAB-0009", "name": "PG = 11"}, {"code": "RM-CAB-0015", "name": "PG = 29"}, {"code": "RM-CAB-0012", "name": "PG = 21"}, {"code": "RM-CAB-0011", "name": "PG = 16"}, {"code": "RM-CAB-0013", "name": "PG = 25"}, {"code": "RM-CAB-0016", "name": "PG = 32 MS"}, {"code": "RM-CAB-0014", "name": "PG = 28 MS"}, {"code": "RM-CAB-0017", "name": "PG = 36"}, {"code": "RM-AIR-0019", "name": "EPC 8-02 MALE CONNECTOR 8*1/4\""}, {"code": "RM-AIR-0010", "name": "CONNECTOR 1/4 (JANETIC)"}, {"code": "RM-AIR-0035", "name": "PPM8G BULK HEAD UNION 8MM (STEEL)"}, {"code": "RM-AIR-0020", "name": "EPC 8-04MALE CONNECTOR 8*1/2 (15MM)"}, {"code": "RM-AIR-0036", "name": "PU CONNECTOR -   15*15 MM"}, {"code": "RM-AIR-0041", "name": "PU PIPE  8*6 MM BLACK"}, {"code": "RM-AIR-0038", "name": "PU PIPE 6*4 MM BLACK"}, {"code": "RM-AIR-0040", "name": "PU PIPE  8*5 MM YELLOW"}, {"code": "RM-AIR-0042", "name": "PU PIPE 8*6 MM RED"}, {"code": "RM-AIR-0039", "name": "PU PIPE 8*5 MM BLUE"}, {"code": "RM-AIR-0016", "name": "EPB 8-02 MALE BRANCH TEE 8MM*1/4\"   SPAC"}, {"code": "RM-AIR-0008", "name": "BRANCH TEE (FIL-1)- (6-1/8\")"}, {"code": "RM-AIR-0017", "name": "EPB 8-02TEE 8MM\" 1/4 (JANETIC)"}, {"code": "RM-AIR-0043", "name": "PU PIPE TRANSPARENT (FOR CABINET /FILTER -3 MTR"}, {"code": "RM-HRD-0016", "name": "PVC DOOR HANDLE"}, {"code": "RM-PIP-0031", "name": "PVC FLANGE"}, {"code": "RM-PLA-0004", "name": "PVC LEG PAD FOR BOOTH"}, {"code": "RM-HRD-0009", "name": "MAGNET CATCHER (BOOTH -6 PCS)"}, {"code": "RM-PIP-0033", "name": "RECOVERY PIPE 25MM"}, {"code": "RM-FST-0047", "name": "RIPIT-M6    RIPIT"}, {"code": "RM-FST-0048", "name": "RIPIT-M8    RIPIT"}, {"code": "RM-HRD-0017", "name": "SEEL LOCK BOOTH (TRUCK)"}, {"code": "RM-AUT-0008", "name": "SEQUANCIAL ST 16 M1"}, {"code": "RM-AUT-0007", "name": "SEQUANCIAL ST 12 M1"}, {"code": "RM-AUT-0006", "name": "SEQUANCIAL ST 10 M1"}, {"code": "RM-AUT-0009", "name": "SEQUANCIAL ST 6 M1"}, {"code": "RM-AIR-0046", "name": "SAFETY VALVE -8481"}, {"code": "RM-HRD-0010", "name": "MAGNET FOR BOOTH DOOR SS"}, {"code": "RM-CHM-0007", "name": "SILICON BOTTLES ( BODY SEALANT WHITE SIKKA )"}, {"code": "RM-CHM-0006", "name": "SILICON - 666"}, {"code": "RM-PIP-0035", "name": "SOCKET-1 \" MS DOUBBLE SHOKET"}, {"code": "RM-PIP-0036", "name": "SOCKET-1/2 \" MS DOUBBLE SHOKET"}, {"code": "RM-AIR-0048", "name": "SOLONOIDE VALVE  (ROTEX,24VDC)"}, {"code": "RM-PIP-0021", "name": "M.S NIPPLE SIZE -25*300MM"}, {"code": "RM-AIR-0014", "name": "CYL.FOOT MOUNT /PAD LOCK (FILTER-4) 50 MM"}, {"code": "RM-AIR-0013", "name": "CYL. MOUNT /PAD LOCK (FILTER-4) 100 MM STOPPER"}, {"code": "RM-LGT-0006", "name": "STREET LIGHT  100 WATT"}, {"code": "RM-GSK-0012", "name": "SELF ADHESIVE TAPE /FOAM TIPE (FILTER)"}, {"code": "RM-HRD-0018", "name": "TONGLE LOCK"}, {"code": "RM-CAB-0019", "name": "PIN TIPE THUMBAL 2 SQMM"}, {"code": "RM-CAB-0025", "name": "THUMBAL 4 SQMM PIN"}, {"code": "RM-CAB-0021", "name": "THUMBAL -16 SQR LUGS"}, {"code": "RM-CAB-0024", "name": "THUMBAL 16 SQMM PIN"}, {"code": "RM-CAB-0023", "name": "THUMBAL 10 SQMM PIN"}, {"code": "RM-CAB-0022", "name": "THUMBAL 10 SQMM LUGS"}, {"code": "RM-GAU-0009", "name": "THERMOCOUPLE 4\""}, {"code": "RM-GAU-0010", "name": "THERMOCOUPLE WIRE 3 CORE"}, {"code": "RM-CAB-0020", "name": "THIMBAL -2.5 MM SQR"}, {"code": "RM-WHL-0008", "name": "TROLLY STAND WHEEL NEW LOCK"}, {"code": "RM-AIR-0049", "name": "UNIQUE BUBBLE (AIR MOVERS)"}, {"code": "RM-WLD-0007", "name": "WELDING MIG ROLL  - SS"}, {"code": "RM-WLD-0006", "name": "WELDING MIG ROLL  - MS"}, {"code": "RM-WLD-0008", "name": "WELDING ROD- 10 NO. - MS"}, {"code": "RM-WLD-0009", "name": "WELDING ROD- 12 NO. - MS"}, {"code": "RM-WLD-0010", "name": "WELDING ROD- SS -FOR HEAT EXCHANGER"}, {"code": "RM-GND-0014", "name": "WHEEL CUTTER- 28.57\""}, {"code": "RM-GND-0013", "name": "WHEEL CUTTER- 22.32 MM"}, {"code": "RM-GND-0015", "name": "WHEEL CUTTER- 34.92 MM"}, {"code": "RM-WHL-0013", "name": "WHEEL-WHEELS FOR FILTER (100 MM HEIGHT)"}, {"code": "RM-WHL-0014", "name": "WHEEL-WHEELS FOR TROLLY ( 50 MM HEIGHT ) RED"}, {"code": "RM-WHL-0007", "name": "TROLLEY WHEEL IV32-WH-160-R"}, {"code": "RM-CAB-0030", "name": "WIRE- (BLACK)-   1 SQMM"}, {"code": "RM-CAB-0031", "name": "WIRE- (BLUE)-     1 SQMM"}, {"code": "RM-CAB-0032", "name": "WIRE- (GREEN)-  1 SQMM"}, {"code": "RM-CAB-0033", "name": "WIRE- (RED)-    1 SQMM"}, {"code": "RM-CAB-0035", "name": "WIRE- (YELLOW)-  1 SQMM"}, {"code": "RM-CAB-0034", "name": "WIRE- (RED)- 5 SQMM"}, {"code": "RM-CAB-0038", "name": "WIRE- 2.5SQMM SINGLE CORE YELLOW"}, {"code": "RM-CAB-0037", "name": "WIRE- 2.5SQMM 4 CORE"}, {"code": "RM-CAB-0036", "name": "WIRE- 1.5SQMM CABLE   3 CORE"}, {"code": "RM-CAB-0029", "name": "WIRE 1.5MM *2 CORE"}, {"code": "RM-CAB-0040", "name": "WIRE- 4   SQMM CABLE   4 CORE"}, {"code": "RM-CAB-0039", "name": "WIRE- 4   SQMM CABLE   3 CORE"}, {"code": "RM-CAB-0041", "name": "WIRE- 6   SQMM CABLE   4 CORE"}, {"code": "RM-CAB-0042", "name": "WIRE-10 SQR CABLE 4 CORE"}, {"code": "RM-CAB-0043", "name": "WIRE-16 SQMM 4 CORE CABLE"}, {"code": "RM-CAB-0028", "name": "WIRE 1.0MM *3 CORE (RESIVE)"}, {"code": "RM-CAB-0002", "name": "4 CORE WIRE (SIEVE-15M)"}, {"code": "RM-CAB-0027", "name": "WIRE 0.75SQMM *8 CORE (RESIVE)"}, {"code": "RM-CAB-0044", "name": "WIRE-WRAPPING FLEXIBLE PIPE 6 MM"}, {"code": "RM-AIR-0024", "name": "EPY 8 MM (FIL-2)"}, {"code": "RM-ELP-0017", "name": "PUSH BUTTON BOX"}, {"code": "RM-XFM-0001", "name": "CVT  MACHINE"}, {"code": "RM-PIP-0034", "name": "SIEVE MACHINE CAMPLOCK COUPLING"}, {"code": "RM-PIP-0010", "name": "CLAMP FOR SIEVE JALI"}, {"code": "RM-GUN-0010", "name": "HOPPER -100 GEMA"}, {"code": "RM-GUN-0020", "name": "HOPPER -HINGES SS"}, {"code": "RM-GUN-0013", "name": "HOPPER 50 LTR SS GEMA"}, {"code": "RM-GUN-0011", "name": "HOPPER -CLUMP LOCK 50 LTR IMPORT HOPPER"}, {"code": "RM-GUN-0012", "name": "HOPPER -CLUMP LOCK LC-80 (50LTR)"}, {"code": "RM-GUN-0014", "name": "HOPPER- HOLDING HANDLE"}, {"code": "RM-GUN-0021", "name": "STAND GUN HANDLE"}, {"code": "RM-GUN-0019", "name": "SHOES GEMA"}, {"code": "RM-OVN-0009", "name": "WATER TANK RAW MATERIAL LOOSE"}, {"code": "RM-WHL-0012", "name": "WHEEL CLIT"}, {"code": "RM-OVN-0001", "name": "AIR FINNED HTRS OVERALL 700 MM W/230 V"}, {"code": "RM-CHM-0005", "name": "PLEXUS MA8110-400ML (SOLVENT/GLOW)SIEVE"}, {"code": "RM-PLA-0003", "name": "NYLON SHEET -KG 25MM*300MM*300MM"}, {"code": "RM-PIP-0009", "name": "CLAMP FOR PS2 SIEVE"}, {"code": "RM-AIR-0012", "name": "CYL MOUNT /PAD LOCK (SIEVE)"}, {"code": "RM-AIR-0047", "name": "SOLONOIDE VALVE SPARE 1\" (COIL)"}, {"code": "RM-PIP-0020", "name": "HYDROLIC HOSE PIPE 1\"*1.5 MTR"}, {"code": "RM-PKG-0006", "name": "OPTIFINISH CORRUGATED BOX (20 KG )"}, {"code": "RM-PKG-0007", "name": "OPTIFINISH POLY BAG 26*29\" (20KG )"}, {"code": "RM-WHL-0001", "name": "OVEN TROLLY WHEEL 100MM"}, {"code": "RM-WHL-0004", "name": "OVEN TROLLY WHEEL 75 MM"}, {"code": "RM-SFT-0004", "name": "SHAFT 40*1725"}, {"code": "RM-SFT-0006", "name": "SHAFT 45*700"}, {"code": "RM-SFT-0007", "name": "SHAFT 45*850"}, {"code": "RM-SFT-0005", "name": "SHAFT 40*850"}, {"code": "RM-SFT-0010", "name": "SHAFT 75*1090"}, {"code": "RM-SFT-0009", "name": "SHAFT 63*350 WITH BUSH"}, {"code": "RM-SFT-0011", "name": "SHAFT 75*410"}, {"code": "RM-PIP-0017", "name": "GEKA PLUS HOSE 1\"-25MM"}, {"code": "RM-PIP-0018", "name": "GEKA PLUS THREADED PART FEMALE 1\" BRASS"}, {"code": "RM-PIP-0016", "name": "GEKA PLUS DUMMY COUPLING BRASS 3MM"}, {"code": "RM-PTR-0014", "name": "V-BELT B-38"}, {"code": "RM-ELP-0016", "name": "NO/NC SWITCH"}, {"code": "RM-ELP-0018", "name": "SWITCH EMERGENCY"}, {"code": "RM-MOT-0017", "name": "3 HP STARTER"}, {"code": "RM-CAB-0026", "name": "THUMBAL 4 SQMM RING"}, {"code": "RM-WHL-0009", "name": "TROLLY WHEEL 100MM NEW"}, {"code": "RM-AUT-0004", "name": "CONTR.24 VDC SOURCE (10406)"}, {"code": "RM-AUT-0001", "name": "7\"W EASY TOUCH PANEL ETHERNET (3600445)"}, {"code": "RM-AUT-0010", "name": "SERVO DRIVE LEXIUM 220 VAC 0.4KW (27020,26076)"}, {"code": "RM-AUT-0002", "name": "BCH16MOTOR 0.4KW 3000B 220V 23 (800355,800374)"}, {"code": "RM-AUT-0011", "name": "SERVO DRIVE LEXIUM 220 VAC 0.75 KW (48068)"}, {"code": "RM-AUT-0003", "name": "BCH16MOTOR 0.75KW 3000B 220V  (4900494)"}, {"code": "RM-PTR-0016", "name": "V-BELT B-46"}, {"code": "RM-TLS-0023", "name": "DRILL BIT 2.5MM"}, {"code": "RM-DMP-0006", "name": "DAMPHER (265*215)"}, {"code": "RM-DMP-0010", "name": "LUVAR 300*300"}, {"code": "RM-AIR-0030", "name": "FR UNIT AIR REGULATOR 1/4\" (CABINET)"}, {"code": "RM-FST-0049", "name": "S.S. SCREW 5*8 T"}, {"code": "RM-AIR-0023", "name": "EPU 10 UNION 10 MM"}, {"code": "RM-AIR-0018", "name": "EPC 10-04 MALE CONNECTOR 10*1/2\""}, {"code": "RM-AIR-0026", "name": "FLOW CONTROL VALVE 1/4*DIA 8 JENETIC"}, {"code": "RM-AIR-0037", "name": "PU PIPE 10*6.5 BLUE"}, {"code": "RM-CAB-0001", "name": "2C FLEXIBLE WIRE 2.5 SQMM"}, {"code": "RM-AIR-0044", "name": "R-2301 PRESSURE REG.1\" BSP (VANZ)"}, {"code": "RM-AIR-0025", "name": "FILTER 1\" BSP COMPACT F-0119 (VANAZ)"}, {"code": "RM-AIR-0045", "name": "R-4109 20-200 M/BAR (VANAZ)"}, {"code": "RM-AIR-0006", "name": "BALL VALVE 1\" (ACRON)"}, {"code": "RM-AIR-0007", "name": "BALL VALVE 1/2\" (ACRON)"}, {"code": "RM-PIP-0001", "name": "1*1/2 HYDROLIC HEX NIPPLE GI"}, {"code": "RM-PIP-0002", "name": "1*3/4 HYDROLIC HEX NIPPLE GI"}, {"code": "RM-GAU-0006", "name": "PRESSURE GAUGE 4\" 500 MBAR (HPC)"}, {"code": "RM-GAU-0004", "name": "PRESSURE GAUGE 4\" 10 KG (HPC)"}, {"code": "RM-GAU-0005", "name": "PRESSURE GAUGE 4\" 21 KG (HPC)"}, {"code": "RM-HRD-0015", "name": "PANEL HING"}, {"code": "RM-GAU-0008", "name": "PRESSURE GAUGES (500)"}, {"code": "RM-GAU-0007", "name": "PRESSURE GAUGES (1000)"}, {"code": "RM-AUT-0005", "name": "DPT"}, {"code": "RM-AUT-0012", "name": "TEMPERATURE CONTROLLER"}, {"code": "RM-MOT-0019", "name": "PP 01 PUMP"}, {"code": "RM-MOT-0020", "name": "SHIEVE MACHINE MOTOR"}, {"code": "RM-WHL-0011", "name": "TROLLY WHEEL  8409"}, {"code": "RM-WHL-0010", "name": "TROLLY WHEEL  8302"}, {"code": "RM-AIR-0011", "name": "CONNECTOR 1/4*10MM"}, {"code": "RM-BRG-0018", "name": "BEARING-UCP210D1"}, {"code": "RM-BRG-0004", "name": "BEARING-627ZZ/1K"}, {"code": "RM-BRG-0001", "name": "BEARING-608ZZ/2AS"}, {"code": "RM-BRG-0003", "name": "BEARING-6202ZZ/2AS"}, {"code": "RM-BRG-0002", "name": "BEARING-62001 2RS"}, {"code": "RM-WHL-0005", "name": "TROLLEY WHEEL 20-75S-TPR"}, {"code": "RM-WHL-0006", "name": "TROLLEY WHEEL 20-75STB-TPR"}, {"code": "RM-PNT-0025", "name": "TT 2K ACRYLIC SILVER 4 LTR"}, {"code": "RM-AIR-0050", "name": "EPCF8-02 FEMALE CONNECTOR 8MM *1/4\" (SIEVE/CABINET)"}, {"code": "RM-GND-0016", "name": "FLAP DISK 60 NUMBER"}, {"code": "RM-GND-0017", "name": "FLAP DISK 220 NUMBER"}, {"code": "RM-GND-0018", "name": "FLAP DISK 400 NUMBER"}, {"code": "RM-PIP-0038", "name": "1 INCH NIPPLE SIEVE(SS)"}, {"code": "RM-ELP-0019", "name": "LT PANEL - 40 HP RITTAL ENCLOSURE"}, {"code": "RM-FST-0062", "name": "SS HEX BOLT 12*100 MM"}, {"code": "RM-FST-0063", "name": "SS HEX BOLT 12*75 MM"}, {"code": "RM-FST-0064", "name": "SS NUT 12 MM"}, {"code": "RM-MOT-0021", "name": "ABB 10HP 1440 RPM FOOT"}, {"code": "RM-PTR-0023", "name": "V-BELT B-70"}, {"code": "RM-PTR-0024", "name": "V-BELT B-64"}, {"code": "RM-PTR-0025", "name": "V-BELT B-60"}, {"code": "RM-PTR-0026", "name": "V-BELT B-68"}, {"code": "RM-DMP-0013", "name": "DAMPHER(255*360)"}, {"code": "RM-ELP-0020", "name": "LT OVEN PANEL - 7.5 HP"}, {"code": "RM-PTR-0027", "name": "PULLEY TRIPLE BELT 6\"(38MM)"}, {"code": "RM-PTR-0028", "name": "PULLEY DOUBLE BELT 5\"(38MM)"}, {"code": "RM-CAB-0045", "name": "WIRE- 0.75 SQMM CABLE 3 CORE"}, {"code": "RM-CAB-0046", "name": "WIRE- 0.75 SQMM CABLE 4 CORE"}, {"code": "RM-PIP-0039", "name": "M.S NIPPLE SIZE -25*75MM"}, {"code": "RM-PTR-0029", "name": "MOTOR COUPLING 1/1.5HP (ID-19mm;OD-150mm)"}, {"code": "RM-PTR-0030", "name": "MOTOR COUPLING 50HP (ID-55mm;OD-400mm)"}, {"code": "RM-PTR-0031", "name": "OVEN SHAFT COUPLING 50HP (ID-55mm;OD-400mm)"}, {"code": "RM-GUN-0022", "name": "SQUARE CAP (FOR SIEVE INJECTOR)"}, {"code": "RM-HRD-0019", "name": "OVEN HINCH PIN"}, {"code": "RM-ELP-0021", "name": "LT OVEN PANEL - 3 HP"}, {"code": "RM-ELP-0022", "name": "LT OVEN PANEL - 10 HP"}, {"code": "RM-CAB-0047", "name": "WELDING CABLE 35 SQMM SINGLE CORE"}, {"code": "RM-MOT-0022", "name": "ABB 60 HP 2800 RPM FLG"}, {"code": "RM-OVN-0010", "name": "PNEUMATIC AIR CYLINDER"}, {"code": "RM-CON-0001", "name": "7T OVERHEAD CONVEYOR WITH DRIVE"}, {"code": "RM-OVN-0011", "name": "RB SLAB (ROCKWOOL)"}, {"code": "RM-SHT-0001", "name": "MS SHEET 1.2X1500X2500"}, {"code": "RM-SHT-0002", "name": "MS SHEET 2X1500X2500"}, {"code": "RM-SHT-0003", "name": "MS SHEET 2X1250X2500"}, {"code": "RM-SHT-0004", "name": "MS SHEET 2X1500X3000"}, {"code": "RM-SHT-0005", "name": "MS SHEET 3X1500X2500"}, {"code": "RM-SHT-0006", "name": "MS SHEET 3X1500X3000"}, {"code": "RM-SHT-0007", "name": "MS SHEET 5X1500X3000"}, {"code": "RM-SHT-0008", "name": "MS SHEET 5X1500X2500"}, {"code": "RM-SHT-0009", "name": "MS SHEET 8X1500X3000"}, {"code": "RM-SHT-0010", "name": "MS SHEET 12X1500X3000"}, {"code": "RM-SHT-0011", "name": "SS SHEET 1.2X1250X2500"}, {"code": "RM-SHT-0012", "name": "SS SHEET 1.2X1500X2500"}, {"code": "RM-SHT-0013", "name": "SS SHEET 1.5X1250X2500"}, {"code": "RM-SHT-0014", "name": "SS SHEET 1.5X1500X2500"}, {"code": "RM-SHT-0015", "name": "SS SHEET 1.5X1500X3000"}, {"code": "RM-SHT-0016", "name": "SS SHEET 2X1250X2500"}, {"code": "RM-SHT-0017", "name": "SS SHEET 2X1500X3000"}, {"code": "RM-SHT-0018", "name": "SS SHEET 3X1500X3000"}, {"code": "RM-SHT-0019", "name": "SS SHEET 5X1500X3000"}, {"code": "RM-SHT-0020", "name": "ALM SHEET 3X1220X2440"}, {"code": "RM-SHT-0021", "name": "ALM SHEET 2X1220x2440"}, {"code": "RM-SHT-0022", "name": "ALM SHEET 1X1220x2440"}, {"code": "RM-SHT-0023", "name": "GI SHEET 1.2X1250X2500"}];
+    const STORAGE_KEY = "vacspl_bom_items_v1";
+    let items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
 
-    const CODE_TO_NAME = new Map();
-    const NAME_TO_CODE = new Map();
-    MATERIAL_REFERENCE.forEach(item => {
-      CODE_TO_NAME.set(item.code.toUpperCase(), item.name);
-      NAME_TO_CODE.set(item.name.toUpperCase(), item.code);
+    const el = (id) => document.getElementById(id);
+    const bomBody = el("bomBody");
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      el("statusText").textContent = "Saved · " + new Date().toLocaleTimeString();
+    }
+
+    function render() {
+      bomBody.innerHTML = "";
+      let sumQty = 0;
+      let sumWt = 0;
+
+      items.forEach((row, idx) => {
+        const qty = Number(row.qty) || 0;
+        const unitWt = Number(row.unitWt) || 0;
+        const totalWt = qty * unitWt;
+        sumQty += qty;
+        sumWt += totalWt;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(row.project)}</td>
+          <td>${escapeHtml(row.desc)}</td>
+          <td>${qty}</td>
+          <td>${unitWt.toFixed(2)}</td>
+          <td>${totalWt.toFixed(2)}</td>
+          <td>${escapeHtml(row.status)}</td>
+          <td><button class="danger" data-idx="${idx}">Delete</button></td>
+        `;
+        bomBody.appendChild(tr);
+      });
+
+      el("lineCount").textContent = items.length;
+      el("totalQty").textContent = sumQty.toFixed(2);
+      el("totalWt").textContent = sumWt.toFixed(2) + " kg";
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    el("addBtn").addEventListener("click", () => {
+      const project = el("projectName").value.trim() || "General";
+      const desc = el("itemDesc").value.trim();
+      const qty = parseFloat(el("qty").value) || 0;
+      const unitWt = parseFloat(el("unitWt").value) || 0;
+      const status = el("status").value;
+
+      if (!desc) {
+        alert("Please enter an Item / Material Description.");
+        el("itemDesc").focus();
+        return;
+      }
+
+      items.push({ project, desc, qty, unitWt, status });
+      save();
+      render();
+      el("itemDesc").value = "";
+      el("qty").value = "1";
+      el("unitWt").value = "0";
     });
 
-    // =========================================================================
-    // 2. PRE-CONFIGURED STAFF ACCOUNTS
-    // =========================================================================
-    const DEFAULT_STAFF_ACCOUNTS = {
-      "ritesh nimoy": { pass: "Riteshnimoy@2002", role: "Admin" },
-      prod1:          { pass: "2222",             role: "Production" },
-      design1:        { pass: "1111",             role: "Design & BOM" },
-      elec1:          { pass: "3333",             role: "Electrical & Panel" }
-    };
-
-    const ACCOUNTS_KEY = "VAC_PORTAL_ACCOUNTS_V1";
-
-    function loadAccounts() {
-      try {
-        const raw = localStorage.getItem(ACCOUNTS_KEY);
-        if (!raw) return structuredClone(DEFAULT_STAFF_ACCOUNTS);
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === "object" && Object.keys(parsed).length)
-          ? parsed
-          : structuredClone(DEFAULT_STAFF_ACCOUNTS);
-      } catch {
-        return structuredClone(DEFAULT_STAFF_ACCOUNTS);
+    bomBody.addEventListener("click", (e) => {
+      if (e.target.matches("button.danger")) {
+        const idx = Number(e.target.dataset.idx);
+        items.splice(idx, 1);
+        save();
+        render();
       }
-    }
-
-    function persistAccounts(accountsObj) {
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accountsObj));
-      STAFF_ACCOUNTS = accountsObj;
-      renderLoginHints();
-    }
-
-    let STAFF_ACCOUNTS = loadAccounts();
-
-    const STORAGE_KEY = "VAC_PORTAL_DATA_V3";
-    const SESSION_KEY = "VAC_PORTAL_SESSION_V3";
-
-    const DEFAULT_STATE = {
-      projects: [],
-      bom: [],
-      nesting: [],
-      production: [],
-      packing: [],
-      logs: []
-    };
-
-    let state = loadState();
-    let currentUser = loadSession();
-    let confirmCallback = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return {
-          projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-          bom: Array.isArray(parsed.bom) ? parsed.bom : [],
-          nesting: Array.isArray(parsed.nesting) ? parsed.nesting : [],
-          production: Array.isArray(parsed.production) ? parsed.production : [],
-          packing: Array.isArray(parsed.packing) ? parsed.packing : [],
-          logs: Array.isArray(parsed.logs) ? parsed.logs : []
-        };
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      renderAll();
-    }
-
-    function loadSession() {
-      try {
-        const raw = sessionStorage.getItem(SESSION_KEY);
-        return raw ? JSON.parse(raw) : null;
-      } catch {
-        return null;
-      }
-    }
-
-    function addLog(action) {
-      const user = currentUser ? currentUser.id : "guest";
-      const role = currentUser ? currentUser.role : "View-Only";
-      state.logs.unshift({
-        user,
-        role,
-        ts: new Date().toLocaleString("en-IN"),
-        action
-      });
-      state.logs = state.logs.slice(0, 150);
-    }
-
-    // =========================================================================
-    // 3. TOAST & CONFIRM MODAL
-    // =========================================================================
-    function showToast(message, type = "info") {
-      const container = document.getElementById("toastContainer");
-      const colors = {
-        success: "bg-emerald-600 text-white",
-        error: "bg-rose-600 text-white",
-        info: "bg-slate-900 text-white"
-      };
-      const el = document.createElement("div");
-      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => el.remove(), 3000);
-    }
-
-    function openConfirm(title, message, onConfirm) {
-      document.getElementById("confirmTitle").textContent = title;
-      document.getElementById("confirmMessage").textContent = message;
-      confirmCallback = onConfirm;
-      const modal = document.getElementById("confirmModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    document.getElementById("confirmCancelBtn").addEventListener("click", () => {
-      const modal = document.getElementById("confirmModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      confirmCallback = null;
     });
 
-    document.getElementById("confirmOkBtn").addEventListener("click", () => {
-      const modal = document.getElementById("confirmModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-      if (confirmCallback) confirmCallback();
-      confirmCallback = null;
+    el("exportCsvBtn").addEventListener("click", () => {
+      const headers = ["Sr", "Project", "Description", "Qty", "UnitWt_kg", "TotalWt_kg", "Stage"];
+      const lines = [headers.join(",")];
+      items.forEach((r, i) => {
+        const q = Number(r.qty) || 0;
+        const u = Number(r.unitWt) || 0;
+        lines.push([
+          i + 1,
+          `"${String(r.project).replace(/"/g, '""')}"`,
+          `"${String(r.desc).replace(/"/g, '""')}"`,
+          q,
+          u.toFixed(2),
+          (q * u).toFixed(2),
+          `"${String(r.status).replace(/"/g, '""')}"`
+        ].join(","));
+      });
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "VACSPL_BOM.csv";
+      a.click();
+      URL.revokeObjectURL(url);
     });
 
-    // =========================================================================
-    // 4. AUTH / LOGIN
-    // =========================================================================
-    function handleAuthButtonClick() {
-      if (currentUser) {
-        addLog("Logged out");
-        currentUser = null;
-        sessionStorage.removeItem(SESSION_KEY);
-        saveState();
-        updateAuthUI();
-        showToast("Logged out. Switched to View-Only mode.", "info");
-      } else {
-        const m = document.getElementById("loginModal");
-        m.classList.remove("hidden");
-        m.classList.add("flex");
+    el("clearAllBtn").addEventListener("click", () => {
+      if (!items.length) return;
+      if (confirm("Clear all BOM entries?")) {
+        items = [];
+        save();
+        render();
       }
-    }
+    });
 
-    function closeLoginModal() {
-      const m = document.getElementById("loginModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
-
-    function handleLoginSubmit(e) {
-      e.preventDefault();
-      const id = document.getElementById("loginUserId").value.trim().toLowerCase();
-      const pass = document.getElementById("loginPassword").value.trim();
-      const acct = STAFF_ACCOUNTS[id];
-      if (!acct || acct.pass !== pass) {
-        showToast("Invalid Staff ID or Password.", "error");
-        return;
-      }
-      currentUser = { id, role: acct.role };
-      sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
-      addLog("Logged in (Edit Access Unlocked)");
-      document.getElementById("loginPassword").value = "";
-      closeLoginModal();
-      saveState();
-      updateAuthUI();
-      showToast(`Welcome ${id} (${acct.role})`, "success");
-    }
-
-    function updateAuthUI() {
-      const badgeDot = document.querySelector("#authBadge span:first-child");
-      const text = document.getElementById("authStatusText");
-      const btn = document.getElementById("loginToggleBtn");
-      const editEls = document.querySelectorAll(".edit-only");
-
-      const acctBtn = document.getElementById("manageAccountsBtn");
-      const isAdmin = Boolean(currentUser && currentUser.role === "Admin");
-      if (acctBtn) {
-        acctBtn.classList.toggle("hidden", !isAdmin);
-      }
-      if (currentUser) {
-        badgeDot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        text.textContent = `${currentUser.id} (${currentUser.role})`;
-        btn.textContent = "Logout";
-        btn.className = "px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer";
-        editEls.forEach(el => el.classList.remove("hidden"));
-      } else {
-        badgeDot.className = "w-2 h-2 rounded-full bg-amber-400";
-        text.textContent = "View-Only Mode";
-        btn.textContent = "Staff Login";
-        btn.className = "px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition cursor-pointer";
-        editEls.forEach(el => el.classList.add("hidden"));
-      }
-    }
-
-    function requireLogin() {
-      if (!currentUser) {
-        showToast("Please login first to make edits.", "error");
-        handleAuthButtonClick();
-        return false;
-      }
-      return true;
-    }
-
-    // =========================================================================
-    // 5. SYNC / BACKUP MODAL
-    // =========================================================================
-    function openSyncModal() {
-      const m = document.getElementById("syncModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-    }
-    function closeSyncModal() {
-      const m = document.getElementById("syncModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      saveAs(blob, `VAC-Portal-Backup-${todayISO()}.json`);
-      showToast("JSON backup downloaded.", "success");
-    }
-    function importJSON(ev) {
-      if (!requireLogin()) return;
-      const file = ev.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          state = {
-            projects: Array.isArray(parsed.projects) ? parsed.projects : [],
-            bom: Array.isArray(parsed.bom) ? parsed.bom : [],
-            nesting: Array.isArray(parsed.nesting) ? parsed.nesting : [],
-            production: Array.isArray(parsed.production) ? parsed.production : [],
-            packing: Array.isArray(parsed.packing) ? parsed.packing : [],
-            logs: Array.isArray(parsed.logs) ? parsed.logs : []
-          };
-          addLog(`Restored backup: ${file.name}`);
-          saveState();
-          closeSyncModal();
-          showToast("Backup restored successfully.", "success");
-        } catch {
-          showToast("Invalid JSON backup file.", "error");
-        }
-      };
-      reader.readAsText(file);
-    }
-    function confirmResetPortal() {
-      if (!requireLogin()) return;
-      openConfirm("Reset All Portal Entries", "This will clear all projects, BOM rows, Nesting/Bending records, packing items, and logs. Material Reference stays intact. Continue?", () => {
-        state = structuredClone(DEFAULT_STATE);
-        addLog("Portal entries reset");
-        saveState();
-        closeSyncModal();
-        showToast("All entries cleared.", "info");
-      });
-    }
-
-    // =========================================================================
-    // 6. TABS
-    // =========================================================================
-    function switchTab(id, btn) {
-      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
-      document.getElementById("tab-" + id).classList.remove("hidden");
-      document.querySelectorAll(".tab-btn").forEach(b => {
-        b.classList.remove("bg-blue-900", "text-white", "shadow-sm");
-        b.classList.add("bg-white", "text-slate-700", "border", "border-slate-200");
-      });
-      btn.classList.add("bg-blue-900", "text-white", "shadow-sm");
-      btn.classList.remove("bg-white", "text-slate-700", "border", "border-slate-200");
-    }
-
-    // =========================================================================
-    // 7. CRUD: PROJECTS, BOM, NESTING/BENDING, PACKING
-    // =========================================================================
-    function handleAddProject(e) {
-      e.preventDefault();
-      if (!requireLogin()) return;
-      const code = document.getElementById("pCode").value.trim();
-      const client = document.getElementById("pClient").value.trim();
-      const entry = document.getElementById("pEntry").value;
-      const dispatch = document.getElementById("pDispatch").value;
-      const stage = document.getElementById("pStage").value;
-      state.projects.push({ code, client, entry, dispatch, stage });
-      addLog(`Added project ${code}`);
-      e.target.reset();
-      saveState();
-      showToast(`Project ${code} added.`, "success");
-    }
-
-    function deleteProject(idx) {
-      if (!requireLogin()) return;
-      const p = state.projects[idx];
-      openConfirm("Delete Project", `Remove project "${p.code}"?`, () => {
-        state.projects.splice(idx, 1);
-        addLog(`Deleted project ${p.code}`);
-        saveState();
-        showToast("Project deleted.", "info");
-      });
-    }
-
-    function syncBomFromCode() {
-      const codeVal = document.getElementById("bCode").value.trim().toUpperCase();
-      if (CODE_TO_NAME.has(codeVal)) {
-        document.getElementById("bName").value = CODE_TO_NAME.get(codeVal);
-      }
-    }
-
-    function syncBomFromName() {
-      const nameVal = document.getElementById("bName").value.trim().toUpperCase();
-      if (NAME_TO_CODE.has(nameVal)) {
-        document.getElementById("bCode").value = NAME_TO_CODE.get(nameVal);
-      }
-    }
-
-    function quickAddToBom(code, name) {
-      if (!requireLogin()) return;
-      document.getElementById("bCode").value = code;
-      document.getElementById("bName").value = name;
-      const bomTabBtn = document.querySelectorAll(".tab-btn")[1];
-      switchTab("bom", bomTabBtn);
-      document.getElementById("bProj").focus();
-      showToast(`Selected ${code} — enter Project Code & Qty`, "info");
-    }
-
-    function handleAddBom(e) {
-      e.preventDefault();
-      if (!requireLogin()) return;
-      const proj = document.getElementById("bProj").value.trim();
-      const code = document.getElementById("bCode").value.trim();
-      const name = document.getElementById("bName").value.trim();
-      const qty = parseFloat(document.getElementById("bQty").value) || 0;
-      const uom = document.getElementById("bUom").value.trim() || "Nos";
-      const remarks = document.getElementById("bRemarks").value.trim();
-      state.bom.push({ proj, code, name, qty, uom, remarks });
-      addLog(`Added BOM: ${code || name} (${proj})`);
-      document.getElementById("bCode").value = "";
-      document.getElementById("bName").value = "";
-      document.getElementById("bQty").value = "1";
-      document.getElementById("bRemarks").value = "";
-      saveState();
-      showToast("BOM row added.", "success");
-    }
-
-    function loadAllExcelItemsToBom() {
-      if (!requireLogin()) return;
-      const projCode = (document.getElementById("bProj").value || state.projects[0]?.code || "MASTER-BOM").trim();
-      openConfirm(
-        "Load All Excel Items to BOM",
-        `This will append all ${MATERIAL_REFERENCE.length} items from your Excel list into the BOM tab under project "${projCode}". Continue?`,
-        () => {
-          const added = MATERIAL_REFERENCE.map(m => ({
-            proj: projCode,
-            code: m.code,
-            name: m.name,
-            qty: 1,
-            uom: "Nos",
-            remarks: "From Excel Master List"
-          }));
-          state.bom.push(...added);
-          addLog(`Loaded ${added.length} Excel items into BOM (${projCode})`);
-          saveState();
-          showToast(`Added ${added.length} items to BOM.`, "success");
-        }
-      );
-    }
-
-    function deleteBom(idx) {
-      if (!requireLogin()) return;
-      const b = state.bom[idx];
-      openConfirm("Delete BOM Row", `Remove "${b.name}"?`, () => {
-        state.bom.splice(idx, 1);
-        addLog(`Deleted BOM row ${b.code || b.name}`);
-        saveState();
-        showToast("BOM row deleted.", "info");
-      });
-    }
-
-    function handleAddNesting(e) {
-      e.preventDefault();
-      if (!requireLogin()) return;
-      const proj = document.getElementById("nProj").value.trim();
-      const sheet = document.getElementById("nSheet").value.trim();
-      const nestRef = document.getElementById("nNestRef").value.trim();
-      const bendRef = document.getElementById("nBendRef").value.trim();
-      const sheets = parseFloat(document.getElementById("nSheetsQty").value) || 0;
-      const status = document.getElementById("nStatus").value;
-      const operator = document.getElementById("nOperator").value.trim();
-      state.nesting.push({ proj, sheet, nestRef, bendRef, sheets, status, operator });
-      addLog(`Added Nesting/Bending: ${nestRef} / ${bendRef} (${proj})`);
-      e.target.reset();
-      document.getElementById("nSheetsQty").value = "1";
-      saveState();
-      showToast("Nesting / Bending entry added.", "success");
-    }
-
-    function deleteNesting(idx) {
-      if (!requireLogin()) return;
-      const n = state.nesting[idx];
-      openConfirm("Delete Nesting / Bending Row", `Remove "${n.nestRef}"?`, () => {
-        state.nesting.splice(idx, 1);
-        addLog(`Deleted Nesting/Bending ${n.nestRef}`);
-        saveState();
-        showToast("Nesting / Bending row deleted.", "info");
-      });
-    }
-
-    function handleAddPacking(e) {
-      e.preventDefault();
-      if (!requireLogin()) return;
-      const proj = document.getElementById("kProj").value.trim();
-      const crate = document.getElementById("kCrate").value.trim();
-      const desc = document.getElementById("kDesc").value.trim();
-      const wt = parseFloat(document.getElementById("kWt").value) || 0;
-      state.packing.push({ proj, crate, desc, wt });
-      addLog(`Added packing ${crate} (${proj})`);
-      document.getElementById("kCrate").value = "";
-      document.getElementById("kDesc").value = "";
-      document.getElementById("kWt").value = "";
-      saveState();
-      showToast("Packing row added.", "success");
-    }
-
-    function deletePacking(idx) {
-      if (!requireLogin()) return;
-      const k = state.packing[idx];
-      openConfirm("Delete Packing Row", `Remove crate "${k.crate}"?`, () => {
-        state.packing.splice(idx, 1);
-        addLog(`Deleted packing ${k.crate}`);
-        saveState();
-        showToast("Packing row deleted.", "info");
-      });
-    }
-
-    // =========================================================================
-    // 8. RENDERING
-    // =========================================================================
-    function esc(v) {
-      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    }
-
-    function todayISO() {
-      return new Date().toISOString().slice(0, 10);
-    }
-
-    function daysUntil(dateStr) {
-      if (!dateStr) return null;
-      const target = new Date(dateStr + "T00:00:00");
-      const now = new Date(todayISO() + "T00:00:00");
-      return Math.ceil((target - now) / 86400000);
-    }
-
-    function renderProjects() {
-      const q = (document.getElementById("searchProjects").value || "").toLowerCase();
-      const tbody = document.getElementById("projectsBody");
-      const rows = state.projects
-        .map((p, i) => ({ ...p, i }))
-        .filter(p => !q || `${p.code} ${p.client} ${p.stage}`.toLowerCase().includes(q));
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-slate-400">No projects yet. Login and add a project above.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map(p => {
-        const d = daysUntil(p.dispatch);
-        let badge = `<span class="text-xs text-slate-400">-</span>`;
-        if (d !== null) {
-          if (d < 0) badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">${Math.abs(d)}d overdue</span>`;
-          else if (d <= 7) badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${d}d left</span>`;
-          else badge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">${d}d left</span>`;
-        }
-        return `<tr class="hover:bg-slate-50">
-          <td class="border border-slate-200 px-3 py-2 font-mono font-semibold text-blue-900">${esc(p.code)}</td>
-          <td class="border border-slate-200 px-3 py-2">${esc(p.client)}</td>
-          <td class="border border-slate-200 px-3 py-2 whitespace-nowrap">${esc(p.entry) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2 whitespace-nowrap">${esc(p.dispatch) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2 whitespace-nowrap">${badge}</td>
-          <td class="border border-slate-200 px-3 py-2">${esc(p.stage)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print">
-            <button onclick="openProjectSummary(${p.i})" class="px-3 py-1 rounded-lg bg-blue-900 text-white hover:bg-blue-800 text-xs font-bold cursor-pointer transition">Open</button>
-          </td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick="deleteProject(${p.i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">Delete</button>
-          </td>
-        </tr>`;
-      }).join("");
-    }
-
-    function renderBom() {
-      const q = (document.getElementById("searchBom").value || "").toLowerCase();
-      const tbody = document.getElementById("bomBody");
-      const rows = state.bom
-        .map((b, i) => ({ ...b, i }))
-        .filter(b => !q || `${b.proj} ${b.code} ${b.name} ${b.remarks}`.toLowerCase().includes(q));
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-slate-400">No BOM rows added yet. Login to add rows or click "Load All ${MATERIAL_REFERENCE.length} Excel Items to BOM".</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map((b, idx) => `
-        <tr class="hover:bg-slate-50">
-          <td class="border border-slate-200 px-3 py-2 text-xs text-slate-400">${idx + 1}</td>
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs">${esc(b.proj)}</td>
-          <td class="border border-slate-200 px-3 py-2 font-mono font-semibold text-blue-900 whitespace-nowrap">${esc(b.code) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2">${esc(b.name)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-right font-semibold">${esc(b.qty)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs">${esc(b.uom || "Nos")}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs text-slate-600">${esc(b.remarks) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick="deleteBom(${b.i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">Delete</button>
-          </td>
-        </tr>`).join("");
-    }
-
-    function renderNesting() {
-      const q = (document.getElementById("searchNesting").value || "").toLowerCase();
-      const tbody = document.getElementById("nestingBody");
-      const rows = state.nesting
-        .map((n, i) => ({ ...n, i }))
-        .filter(n => !q || `${n.proj} ${n.sheet} ${n.nestRef} ${n.bendRef} ${n.status} ${n.operator}`.toLowerCase().includes(q));
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-xs text-slate-400">No Nesting / Bending records yet. Login and add a process entry above.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map(n => `
-        <tr class="hover:bg-indigo-50/30">
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs font-semibold text-indigo-900">${esc(n.proj)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs">${esc(n.sheet)}</td>
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs">${esc(n.nestRef)}</td>
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs">${esc(n.bendRef)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-right font-semibold">${esc(n.sheets)}</td>
-          <td class="border border-slate-200 px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">${esc(n.status)}</span></td>
-          <td class="border border-slate-200 px-3 py-2 text-xs text-slate-600">${esc(n.operator) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick="deleteNesting(${n.i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">Delete</button>
-          </td>
-        </tr>`).join("");
-    }
-
-    function renderMaterials() {
-      const q = (document.getElementById("searchMaterials").value || "").toLowerCase();
-      const tbody = document.getElementById("materialsBody");
-      const filtered = MATERIAL_REFERENCE.filter(m => !q || `${m.code} ${m.name}`.toLowerCase().includes(q));
-      document.getElementById("matMatchCount").textContent = `${filtered.length} items`;
-
-      tbody.innerHTML = filtered.map((m, i) => `
-        <tr class="hover:bg-blue-50/40">
-          <td class="border-r border-slate-200 px-3 py-2 text-xs text-slate-400">${i + 1}</td>
-          <td class="border-r border-slate-200 px-3 py-2 font-mono text-xs font-bold text-blue-900 whitespace-nowrap">${esc(m.code)}</td>
-          <td class="px-3 py-2 text-xs sm:text-sm text-slate-800">${esc(m.name)}</td>
-          <td class="border-l border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick='quickAddToBom(${JSON.stringify(m.code)}, ${JSON.stringify(m.name)})' class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold cursor-pointer">+ BOM</button>
-          </td>
-        </tr>`).join("");
-    }
-
-    function renderPacking() {
-      const q = (document.getElementById("searchPacking").value || "").toLowerCase();
-      const tbody = document.getElementById("packingBody");
-      const rows = state.packing
-        .map((k, i) => ({ ...k, i }))
-        .filter(k => !q || `${k.proj} ${k.crate} ${k.desc}`.toLowerCase().includes(q));
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">No packing items added yet.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map(k => `
-        <tr class="hover:bg-slate-50">
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs">${esc(k.proj)}</td>
-          <td class="border border-slate-200 px-3 py-2 font-semibold">${esc(k.crate)}</td>
-          <td class="border border-slate-200 px-3 py-2">${esc(k.desc)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-right font-semibold">${esc(k.wt)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick="deletePacking(${k.i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">Delete</button>
-          </td>
-        </tr>`).join("");
-    }
-
-    function renderLogs() {
-      const tbody = document.getElementById("logsBody");
-      if (!state.logs.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">No activity logs yet.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = state.logs.map(l => `
-        <tr class="hover:bg-slate-50">
-          <td class="border border-slate-200 px-3 py-2 font-mono font-semibold text-xs">${esc(l.user)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs">${esc(l.role)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs whitespace-nowrap">${esc(l.ts)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs text-slate-700">${esc(l.action)}</td>
-        </tr>`).join("");
-    }
-
-    function renderAll() {
-      document.getElementById("kpiProjects").textContent = state.projects.length;
-      document.getElementById("kpiDue").textContent = state.projects.filter(p => {
-        const d = daysUntil(p.dispatch);
-        return d !== null && d <= 7;
-      }).length;
-      document.getElementById("kpiBom").textContent = state.bom.length;
-      document.getElementById("kpiNesting").textContent = state.nesting.length;
-      document.getElementById("kpiMaterials").textContent = MATERIAL_REFERENCE.length;
-      renderProjects();
-      renderBom();
-      renderNesting();
-      renderProduction();
-      renderMaterials();
-      renderPacking();
-      renderLogs();
-    }
-
-    function initDatalists() {
-      const codeDL = document.getElementById("materialCodeList");
-      const nameDL = document.getElementById("materialNameList");
-      codeDL.innerHTML = MATERIAL_REFERENCE.map(m => `<option value="${esc(m.code)}">${esc(m.name)}</option>`).join("");
-      nameDL.innerHTML = MATERIAL_REFERENCE.map(m => `<option value="${esc(m.name)}">${esc(m.code)}</option>`).join("");
-    }
-
-
-    // =========================================================================
-    // 7B. PRODUCTION WORK CRUD & RENDER
-    // =========================================================================
-    function handleAddProduction(e) {
-      e.preventDefault();
-      if (!requireLogin()) return;
-      const proj = document.getElementById("prProj").value.trim();
-      const task = document.getElementById("prTask").value.trim();
-      const status = document.getElementById("prStatus").value;
-      const owner = document.getElementById("prOwner").value.trim();
-      state.production.push({ proj, task, status, owner });
-      addLog(`Added Production Work: ${task} (${proj})`);
-      e.target.reset();
-      saveState();
-      showToast("Production work added.", "success");
-    }
-
-    function toggleProductionStatus(idx) {
-      if (!requireLogin()) return;
-      const order = ["Pending", "In Progress", "Completed"];
-      const cur = state.production[idx].status || "Pending";
-      const next = order[(order.indexOf(cur) + 1) % order.length];
-      state.production[idx].status = next;
-      addLog(`Updated Production status to ${next} (${state.production[idx].proj})`);
-      saveState();
-    }
-
-    function deleteProduction(idx) {
-      if (!requireLogin()) return;
-      const item = state.production[idx];
-      openConfirm("Delete Production Work", `Remove "${item.task}"?`, () => {
-        state.production.splice(idx, 1);
-        addLog(`Deleted Production Work ${item.task}`);
-        saveState();
-        showToast("Production work deleted.", "info");
-      });
-    }
-
-    function renderProduction() {
-      const q = (document.getElementById("searchProduction")?.value || "").toLowerCase();
-      const tbody = document.getElementById("productionBody");
-      if (!tbody) return;
-      const rows = (state.production || [])
-        .map((pr, i) => ({ ...pr, i }))
-        .filter(pr => !q || `${pr.proj} ${pr.task} ${pr.status} ${pr.owner}`.toLowerCase().includes(q));
-
-      if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-xs text-slate-400">No production work entries yet. Login and add tasks above.</td></tr>`;
-        return;
-      }
-      tbody.innerHTML = rows.map(pr => {
-        const badgeCls = pr.status === "Completed"
-          ? "bg-emerald-100 text-emerald-800"
-          : pr.status === "In Progress"
-          ? "bg-amber-100 text-amber-800"
-          : "bg-slate-100 text-slate-700";
-        return `<tr class="hover:bg-amber-50/30">
-          <td class="border border-slate-200 px-3 py-2 font-mono text-xs font-semibold text-blue-900">${esc(pr.proj)}</td>
-          <td class="border border-slate-200 px-3 py-2 text-xs sm:text-sm">${esc(pr.task)}</td>
-          <td class="border border-slate-200 px-3 py-2">
-            <button type="button" onclick="toggleProductionStatus(${pr.i})" title="Click to cycle status" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${badgeCls} cursor-pointer">${esc(pr.status)}</button>
-          </td>
-          <td class="border border-slate-200 px-3 py-2 text-xs text-slate-600">${esc(pr.owner) || "-"}</td>
-          <td class="border border-slate-200 px-3 py-2 text-center no-print edit-only ${currentUser ? '' : 'hidden'}">
-            <button onclick="deleteProduction(${pr.i})" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold cursor-pointer">Delete</button>
-          </td>
-        </tr>`;
-      }).join("");
-    }
-
-    // =========================================================================
-    // 8B. PROJECT SUMMARY MODAL ("Open" button -> Full Progress Breakdown)
-    // =========================================================================
-    function openProjectSummary(projIdx) {
-      const p = state.projects[projIdx];
-      if (!p) return;
-      const codeLower = (p.code || "").toLowerCase();
-
-      const bomRows = state.bom.filter(b => (b.proj || "").toLowerCase() === codeLower);
-      const nestRows = state.nesting.filter(n => (n.proj || "").toLowerCase() === codeLower);
-      const prodRows = (state.production || []).filter(pr => (pr.proj || "").toLowerCase() === codeLower);
-      const packRows = state.packing.filter(k => (k.proj || "").toLowerCase() === codeLower);
-
-      const bendingDone = nestRows.some(n => /bending completed|qc approved/i.test(n.status || ""));
-      const nestingDone = nestRows.length > 0;
-      const bomDone = bomRows.length > 0;
-      const prodDone = prodRows.length > 0 && prodRows.every(r => r.status === "Completed");
-      const packDone = packRows.length > 0;
-      const detailsDone = Boolean(p.code && p.client);
-
-      const stages = [
-        { label: "Project Details", status: detailsDone ? "Ready" : "Pending", done: detailsDone },
-        { label: "BOM", status: bomDone ? `${bomRows.length} items` : "Pending", done: bomDone },
-        { label: "Nesting", status: nestingDone ? `${nestRows.length} sheets` : "Pending", done: nestingDone },
-        { label: "Bending", status: bendingDone ? "Completed" : (nestingDone ? "In-Progress" : "Pending"), done: bendingDone },
-        { label: "Production", status: prodDone ? "Completed" : (prodRows.length ? "In-Progress" : "Pending"), done: prodDone },
-        { label: "Packing List", status: packDone ? `${packRows.length} crates` : "Pending", done: packDone }
-      ];
-
-      const completedCount = stages.filter(s => s.done).length;
-      const pct = Math.round((completedCount / stages.length) * 100);
-
-      document.getElementById("sumProjCode").textContent = p.code;
-      document.getElementById("sumStageBadge").textContent = p.stage || "Active";
-      document.getElementById("sumProjClient").textContent = p.client || "Unnamed Project";
-      document.getElementById("sumProjDates").textContent = `Entry: ${p.entry || "-"}  |  Dispatch: ${p.dispatch || "-"}`;
-
-      const d = daysUntil(p.dispatch);
-      const dispBadge = document.getElementById("sumDispatchBadge");
-      if (d === null) {
-        dispBadge.textContent = "No Dispatch Date";
-        dispBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-bold bg-white/15 text-slate-200";
-      } else if (d < 0) {
-        dispBadge.textContent = `${Math.abs(d)}d Overdue`;
-        dispBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-bold bg-rose-500/30 text-rose-100 border border-rose-300/40";
-      } else if (d <= 7) {
-        dispBadge.textContent = `${d}d Left`;
-        dispBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-bold bg-amber-400/30 text-amber-100 border border-amber-300/40";
-      } else {
-        dispBadge.textContent = `${d}d Left`;
-        dispBadge.className = "px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-400/25 text-emerald-100 border border-emerald-300/40";
-      }
-
-      document.getElementById("sumOverallPct").textContent = `${pct}%`;
-      document.getElementById("sumOverallBar").style.width = `${pct}%`;
-
-      document.getElementById("sumStageCards").innerHTML = stages.map(s => `
-        <div class="rounded-xl border p-3 ${s.done ? 'bg-emerald-50 border-emerald-200' : 'bg-white border-slate-200'}">
-          <p class="text-[11px] font-bold uppercase ${s.done ? 'text-emerald-800' : 'text-slate-500'}">${esc(s.label)}</p>
-          <p class="text-xs font-extrabold mt-1 ${s.done ? 'text-emerald-950' : 'text-slate-700'}">${esc(s.status)}</p>
-        </div>
-      `).join("");
-
-      const totalWt = packRows.reduce((acc, k) => acc + (parseFloat(k.wt) || 0), 0);
-      document.getElementById("sumCountsGrid").innerHTML = `
-        <div class="bg-white rounded-xl border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-semibold">BOM Items</p><p class="text-lg font-extrabold text-blue-900">${bomRows.length}</p></div>
-        <div class="bg-white rounded-xl border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-semibold">Nesting / Bending</p><p class="text-lg font-extrabold text-indigo-900">${nestRows.length}</p></div>
-        <div class="bg-white rounded-xl border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-semibold">Production Tasks</p><p class="text-lg font-extrabold text-amber-700">${prodRows.length}</p></div>
-        <div class="bg-white rounded-xl border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-semibold">Packing Crates</p><p class="text-lg font-extrabold text-slate-900">${packRows.length}</p></div>
-        <div class="bg-white rounded-xl border border-slate-200 p-3"><p class="text-[11px] text-slate-500 font-semibold">Total Weight</p><p class="text-lg font-extrabold text-emerald-700">${totalWt.toFixed(1)} kg</p></div>
-      `;
-
-      document.getElementById("sumBomList").innerHTML = bomRows.length
-        ? bomRows.map(b => `<div class="py-1.5 flex justify-between gap-2"><span class="truncate"><b>${esc(b.code || '-')}</b> — ${esc(b.name)}</span><span class="font-semibold shrink-0">${esc(b.qty)} ${esc(b.uom || 'Nos')}</span></div>`).join("")
-        : `<p class="py-4 text-center text-slate-400">No BOM items linked to ${esc(p.code)}.</p>`;
-
-      document.getElementById("sumNestingList").innerHTML = nestRows.length
-        ? nestRows.map(n => `<div class="py-1.5 flex justify-between gap-2"><span class="truncate"><b>${esc(n.nestRef)}</b> / ${esc(n.bendRef)}</span><span class="font-semibold text-indigo-700 shrink-0">${esc(n.status)}</span></div>`).join("")
-        : `<p class="py-4 text-center text-slate-400">No Nesting/Bending records linked to ${esc(p.code)}.</p>`;
-
-      document.getElementById("sumProdList").innerHTML = prodRows.length
-        ? prodRows.map(pr => `<div class="py-1.5 flex justify-between gap-2"><span class="truncate">${esc(pr.task)}</span><span class="font-semibold shrink-0">${esc(pr.status)}</span></div>`).join("")
-        : `<p class="py-4 text-center text-slate-400">No Production Work entries linked to ${esc(p.code)}.</p>`;
-
-      document.getElementById("sumPackingList").innerHTML = packRows.length
-        ? packRows.map(k => `<div class="py-1.5 flex justify-between gap-2"><span class="truncate"><b>${esc(k.crate)}</b> — ${esc(k.desc)}</span><span class="font-semibold shrink-0">${esc(k.wt)} kg</span></div>`).join("")
-        : `<p class="py-4 text-center text-slate-400">No Packing List entries linked to ${esc(p.code)}.</p>`;
-
-      const modal = document.getElementById("projectSummaryModal");
-      modal.classList.remove("hidden");
-      modal.classList.add("flex");
-    }
-
-    function closeProjectSummary() {
-      const modal = document.getElementById("projectSummaryModal");
-      modal.classList.add("hidden");
-      modal.classList.remove("flex");
-    }
-
-    function printProjectSummary() {
-      window.print();
-    }
-
-    // =========================================================================
-    // 9. MULTI-SHEET COLOURED EXCEL (.xlsx) EXPORT via ExcelJS
-    // =========================================================================
-    async function exportColouredExcel() {
-      if (typeof ExcelJS === "undefined") {
-        showToast("ExcelJS not loaded. Check internet connection.", "error");
-        return;
-      }
-      const wb = new ExcelJS.Workbook();
-      wb.creator = "VAC Portal";
-
-      function styleHeader(row, bgArgb = "FF0F172A") {
-        row.eachCell(cell => {
-          cell.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
-          cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb } };
-          cell.alignment = { vertical: "middle", horizontal: "left" };
-          cell.border = {
-            top: { style: "thin" }, left: { style: "thin" },
-            bottom: { style: "thin" }, right: { style: "thin" }
-          };
-        });
-        row.height = 24;
-      }
-
-      // Sheet 1: Projects
-      const s1 = wb.addWorksheet("Projects & Dispatch");
-      s1.columns = [
-        { header: "Project Code", key: "code", width: 20 },
-        { header: "Client / Line", key: "client", width: 34 },
-        { header: "Entry Date", key: "entry", width: 15 },
-        { header: "Dispatch Date", key: "dispatch", width: 15 },
-        { header: "Stage", key: "stage", width: 24 }
-      ];
-      styleHeader(s1.getRow(1), "FF1E3A8A");
-      state.projects.forEach(p => s1.addRow(p));
-
-      // Sheet 2: BOM (Dedicated)
-      const s2 = wb.addWorksheet("BOM");
-      s2.columns = [
-        { header: "Project", key: "proj", width: 18 },
-        { header: "Item Code", key: "code", width: 18 },
-        { header: "Item Name", key: "name", width: 46 },
-        { header: "Qty", key: "qty", width: 10 },
-        { header: "UOM", key: "uom", width: 10 },
-        { header: "Remarks", key: "remarks", width: 28 }
-      ];
-      styleHeader(s2.getRow(1), "FF0F4C81");
-      state.bom.forEach(b => s2.addRow(b));
-
-      // Sheet 3: Nesting & Bending Process (Separate)
-      const s3 = wb.addWorksheet("Nesting & Bending");
-      s3.columns = [
-        { header: "Project", key: "proj", width: 18 },
-        { header: "Sheet Spec", key: "sheet", width: 28 },
-        { header: "Nesting Ref", key: "nestRef", width: 22 },
-        { header: "Bending Dwg", key: "bendRef", width: 22 },
-        { header: "Sheets", key: "sheets", width: 10 },
-        { header: "Status", key: "status", width: 22 },
-        { header: "Operator / Machine", key: "operator", width: 24 }
-      ];
-      styleHeader(s3.getRow(1), "FF4338CA");
-      state.nesting.forEach(n => s3.addRow(n));
-
-
-      // Sheet 3B: Production Work
-      const s3b = wb.addWorksheet("Production Work");
-      s3b.columns = [
-        { header: "Project", key: "proj", width: 18 },
-        { header: "Work / Task", key: "task", width: 38 },
-        { header: "Status", key: "status", width: 18 },
-        { header: "Supervisor / Bay", key: "owner", width: 24 }
-      ];
-      styleHeader(s3b.getRow(1), "FFB45309");
-      (state.production || []).forEach(pr => s3b.addRow(pr));
-
-      // Sheet 4: Material Reference (Only Item Code + Item Name)
-      const s4 = wb.addWorksheet("Material Reference");
-      s4.columns = [
-        { header: "Item Code", key: "code", width: 20 },
-        { header: "Item Name", key: "name", width: 55 }
-      ];
-      styleHeader(s4.getRow(1), "FF047857");
-      MATERIAL_REFERENCE.forEach(m => s4.addRow({ code: m.code, name: m.name }));
-
-      // Sheet 5: Packing List
-      const s5 = wb.addWorksheet("Packing List");
-      s5.columns = [
-        { header: "Project", key: "proj", width: 18 },
-        { header: "Crate / Bundle", key: "crate", width: 18 },
-        { header: "Description", key: "desc", width: 44 },
-        { header: "Weight (kg)", key: "wt", width: 14 }
-      ];
-      styleHeader(s5.getRow(1), "FF334155");
-      state.packing.forEach(k => s5.addRow(k));
-
-      const buffer = await wb.xlsx.writeBuffer();
-      saveAs(new Blob([buffer]), `VAC-Portal-Report-${todayISO()}.xlsx`);
-      showToast("Coloured .xlsx workbook exported!", "success");
-    }
-
-    // =========================================================================
-    // 4B. ADMIN-ONLY ID & PASSWORD MANAGER
-    // =========================================================================
-    let draftAccounts = [];
-
-    function isAdminUser() {
-      return Boolean(currentUser && currentUser.role === "Admin");
-    }
-
-    function renderLoginHints() {
-      const box = document.querySelector("#loginModal form .bg-slate-50");
-      if (!box) return;
-      const lines = Object.entries(STAFF_ACCOUNTS).map(([id, cfg]) =>
-        `<p>• ${esc(cfg.role)}: <code class="bg-white px-1.5 py-0.5 rounded border">${esc(id)}</code> / <code class="bg-white px-1.5 py-0.5 rounded border">${esc(cfg.pass)}</code></p>`
-      ).join("");
-      box.innerHTML = `<p class="font-bold text-slate-800">Pre-Configured Staff Accounts:</p>${lines}`;
-    }
-
-    function openAccountModal() {
-      if (!isAdminUser()) {
-        showToast("Only Admin can change IDs and passwords.", "error");
-        return;
-      }
-      draftAccounts = Object.entries(STAFF_ACCOUNTS).map(([id, cfg]) => ({
-        id,
-        pass: cfg.pass,
-        role: cfg.role
-      }));
-      renderAccountDraftRows();
-      const m = document.getElementById("accountModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
-    }
-
-    function closeAccountModal() {
-      const m = document.getElementById("accountModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
-    }
-
-    function renderAccountDraftRows() {
-      const list = document.getElementById("accountRowsList");
-      list.innerHTML = draftAccounts.map((a, idx) => `
-        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center bg-slate-50 border border-slate-200 rounded-xl p-2.5">
-          <input type="text" value="${esc(a.id)}" onchange="draftAccounts[${idx}].id = this.value.trim().toLowerCase()" placeholder="ID" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono bg-white" />
-          <input type="text" value="${esc(a.pass)}" onchange="draftAccounts[${idx}].pass = this.value.trim()" placeholder="Password" class="sm:col-span-4 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
-          <select onchange="draftAccounts[${idx}].role = this.value" class="sm:col-span-3 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
-            <option value="Admin" ${a.role === "Admin" ? "selected" : ""}>Admin</option>
-            <option value="Production" ${a.role === "Production" ? "selected" : ""}>Production</option>
-            <option value="Design & BOM" ${a.role === "Design & BOM" ? "selected" : ""}>Design &amp; BOM</option>
-            <option value="Electrical & Panel" ${a.role === "Electrical & Panel" ? "selected" : ""}>Electrical &amp; Panel</option>
-          </select>
-          <button type="button" onclick="removeAccountDraft(${idx})" class="sm:col-span-1 px-2 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-bold cursor-pointer">×</button>
-        </div>
-      `).join("");
-    }
-
-    function handleAddAccount(e) {
-      e.preventDefault();
-      if (!isAdminUser()) return;
-      const id = document.getElementById("newAcctId").value.trim().toLowerCase();
-      const pass = document.getElementById("newAcctPass").value.trim();
-      const role = document.getElementById("newAcctRole").value;
-      if (!id || !pass) return;
-      if (draftAccounts.some(a => a.id === id)) {
-        showToast("Account ID already exists.", "error");
-        return;
-      }
-      draftAccounts.push({ id, pass, role });
-      document.getElementById("newAcctId").value = "";
-      document.getElementById("newAcctPass").value = "";
-      renderAccountDraftRows();
-    }
-
-    function removeAccountDraft(idx) {
-      if (draftAccounts.length <= 1) {
-        showToast("At least one account must remain.", "error");
-        return;
-      }
-      draftAccounts.splice(idx, 1);
-      renderAccountDraftRows();
-    }
-
-    function resetAccountsToDefault() {
-      if (!isAdminUser()) return;
-      openConfirm("Reset Default Accounts", "Restore original staff IDs and passwords?", () => {
-        persistAccounts(structuredClone(DEFAULT_STAFF_ACCOUNTS));
-        currentUser = { id: "ritesh nimoy", role: "Admin" };
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
-        addLog("Reset staff accounts to defaults");
-        saveState();
-        updateAuthUI();
-        closeAccountModal();
-        showToast("Default accounts restored.", "info");
-      });
-    }
-
-    function saveAccountsFromModal() {
-      if (!isAdminUser()) {
-        showToast("Only Admin can save account changes.", "error");
-        return;
-      }
-      const nextObj = {};
-      for (const a of draftAccounts) {
-        const cleanId = (a.id || "").trim().toLowerCase();
-        const cleanPass = (a.pass || "").trim();
-        if (!cleanId || !cleanPass) {
-          showToast("Every account must have both ID and Password.", "error");
-          return;
-        }
-        if (nextObj[cleanId]) {
-          showToast(`Duplicate ID "${cleanId}" not allowed.`, "error");
-          return;
-        }
-        nextObj[cleanId] = { pass: cleanPass, role: a.role || "Production" };
-      }
-      if (!Object.values(nextObj).some(cfg => cfg.role === "Admin")) {
-        showToast("At least one Admin account is required.", "error");
-        return;
-      }
-      persistAccounts(nextObj);
-      const matchingAdmin = Object.entries(nextObj).find(([, cfg]) => cfg.role === "Admin");
-      if (matchingAdmin) {
-        currentUser = { id: matchingAdmin[0], role: "Admin" };
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
-      }
-      addLog("Updated staff login IDs / passwords");
-      saveState();
-      updateAuthUI();
-      closeAccountModal();
-      showToast("Staff IDs & passwords updated.", "success");
-    }
-
-        // Boot
-    renderLoginHints();
-    initDatalists();
-    updateAuthUI();
-    renderAll();
+    render();
   </script>
 </body>
 </html>
